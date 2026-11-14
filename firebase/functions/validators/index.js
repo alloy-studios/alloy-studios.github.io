@@ -29,6 +29,7 @@ const REGISTRY = {
   "speed-simulator-2": require("./speed-simulator-2"),
   "project-hero": require("./project-hero"),
   "starsong": require("./starsong"),
+  "symbiosis": require("./symbiosis"),
 };
 
 function validatorFor(gameId) {
