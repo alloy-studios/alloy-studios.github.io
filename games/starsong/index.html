@@ -1611,9 +1611,15 @@ const Game = (() => {
     refreshRates();
   }
 
-  function onBeat(b, late) {
+  /* The planets that pulse on beat b. The music asks ahead of time. */
+  function pulsersAt(b) {
     const who = [];
     for (let i = 0; i < 8; i++) if (s.planets[i] > 0 && b % PLANETS[i].beats === 0) who.push(i);
+    return who;
+  }
+
+  function onBeat(b, late) {
+    const who = pulsersAt(b);
     const cycleStart = b % BEAT_CYCLE === 0;
     const grand = cycleStart && d.owned >= 3;
 
@@ -1671,11 +1677,15 @@ const Game = (() => {
     return d.owned === 0 && s.supernovas === 0;
   }
 
-  function tap() {
+  /* `since` is how many seconds after the last tick the player actually tapped. On a
+   * slow computer frames are far apart, and judging the tap by the last frame instead
+   * would miss perfect hits that were perfect. */
+  function tap(since) {
     if (dirty) rebuild();
     if (f.noTap) { emit('tapBlocked'); return null; }
     const bps = currentBps();
-    const beatPos = s.beat - (s.settings.latency || 0) / 1000 * bps;
+    const at = s.beat + (since || 0) * bps;
+    const beatPos = at - (s.settings.latency || 0) / 1000 * bps;
     const frac = beatPos - Math.floor(beatPos);
     const dist = Math.min(frac, 1 - frac) / bps;
     const nearest = frac < 0.5 ? Math.floor(beatPos) : Math.floor(beatPos) + 1;
@@ -1684,7 +1694,7 @@ const Game = (() => {
     let q = dist <= w.perfect ? 2 : dist <= w.good * (early ? 1.7 : 1) ? 1 : 0;
     if (nearest === s.lastTapBeat) q = 0;
     if (q > 0) s.lastTapBeat = nearest;
-    learnTiming(bps);
+    learnTiming(at, bps);
     return applyTap(q);
   }
 
@@ -1693,9 +1703,9 @@ const Game = (() => {
    * is the device, not the player. Taps near a beat teach the offset, which then moves
    * the beat windows to match. Random tapping averages out and leaves it alone. */
   const tapErrors = [];
-  function learnTiming(bps) {
+  function learnTiming(at, bps) {
     if (!s.settings.autoTiming) return;
-    const frac = s.beat - Math.floor(s.beat);
+    const frac = at - Math.floor(at);
     const err = (frac < 0.5 ? frac : frac - 1) / bps * 1000;   // ms after the nearest beat
     if (Math.abs(err) > 320) return;
     tapErrors.push(err);
@@ -2599,7 +2609,7 @@ const Game = (() => {
     on, emit, tick, tap, applyTap, load, newState, serialize, deserialize, toCloud, fromCloud, applyOffline, grantOffline, setSetting,
     buyPlanet, levelCost, maxAffordable, buyQuantity, nextMilestoneGap, planetLocked, growth,
     tuningVisible, tuningCost, buyTuning, autoTarget, autoWait,
-    crescendoReady, startCrescendo, harmonyMult, dynLog, tapWindows, currentBps,
+    crescendoReady, startCrescendo, harmonyMult, dynLog, tapWindows, currentBps, pulsersAt,
     catchComet, canSupernova, novaWait, stardustGain, supernova,
     nodeAvailable, nodeMaxed, buyNode, enterTrial, leaveTrial,
     canCollapse, collapseReq, voidGain, collapse, buySky, canSing, sing, nextGoal,
@@ -2752,8 +2762,30 @@ const Sound = (() => {
     return sc[((step % n) + n) % n] + oct * 12;
   }
 
-  function when(late) {
-    return ctx.currentTime + 0.035 - Math.min(late || 0, 0.03);
+  /* The beat lives on the page's clock (performance.now) and the sound on the audio
+   * clock. The audio clock only moves in steps of a few milliseconds, so the biggest
+   * gap seen between the two is the truest one. It is reset if the audio stalls. */
+  let skew = null;
+  function audioTime(ms) {
+    const sample = ctx.currentTime - performance.now() / 1000;
+    if (skew === null || Math.abs(sample - skew) > 0.1) skew = sample;
+    else skew = Math.max(sample, skew - 0.00002);
+    return ms / 1000 + skew;
+  }
+
+  // Each beat sounds this long after the moment it is due, as it always has, so the
+  // timing players have already learned stays the same.
+  const DELAY = 0.035;
+  // A note that missed its moment by more than this is dropped. After a long freeze a
+  // gap sounds natural, while a pile of notes all at once sounds broken.
+  const TOO_LATE = 0.06;
+
+  /* Audio time for a beat due at a page-clock time, or null if it is too late to play. */
+  function when(ms) {
+    const t = audioTime(ms) + DELAY;
+    const now = ctx.currentTime;
+    if (t < now - TOO_LATE) return null;
+    return Math.max(t, now + 0.005);
   }
 
   /* Two operator FM voice. Cheap, bell-like, and it never sounds out of place. */
@@ -2782,9 +2814,11 @@ const Sound = (() => {
     car.stop(t + voice.decay + 0.05); mod.stop(t + voice.decay + 0.05);
   }
 
-  function pulse(who, late, conj) {
+  /* The planets in `who` sound on a beat due at `ms` on the page's clock. */
+  function pulse(who, ms, conj) {
     if (!running) return;
-    const t = when(late);
+    const t = when(ms);
+    if (t === null) return;
     const dense = who.length > 3 ? 3 / who.length + 0.15 : 1;
     who.forEach((i) => {
       const pat = PATTERNS[i];
@@ -2803,11 +2837,11 @@ const Sound = (() => {
     }
   }
 
-  function playChord(index, seconds) {
+  function playChord(index, seconds, at) {
     if (!running) return;
     const prog = PROGRESSIONS[scaleName];
     const chord = prog[index % prog.length];
-    const t = ctx.currentTime;
+    const t = Math.max(at || 0, ctx.currentTime);
     for (const v of padVoices) {
       v.gain.gain.cancelScheduledValues(t);
       v.gain.gain.setTargetAtTime(0.0001, t, 0.8);
@@ -2832,14 +2866,17 @@ const Sound = (() => {
     });
   }
 
-  function beat(b, bps, late, harmonyLevel, crescendo) {
+  /* The beat itself, due at `ms` on the page's clock: chord changes, the kick, and the
+   * Crescendo's ticks. A late chord change still happens, only the drums are dropped. */
+  function beat(b, bps, ms, harmonyLevel, crescendo) {
     if (!running) return;
-    if (b % 16 === 0) { chordIndex++; playChord(chordIndex, 16 / bps + 2); }
-    const t = when(late);
+    const t = when(ms);
+    if (b % 16 === 0) { chordIndex++; playChord(chordIndex, 16 / bps + 2, t); }
+    const cut = padBaseCut + harmonyLevel * 1600 + (crescendo ? 1800 : 0);
+    padFilter.frequency.setTargetAtTime(cut, t === null ? ctx.currentTime : t, 0.4);
+    if (t === null) return;
     if (harmonyLevel > 0.3 && b % 2 === 0) kick(t, 0.2 + harmonyLevel * 0.3);
     if (crescendo) { tick(t, 0.09); if (b % 2 === 1) tick(t + 0.5 / bps, 0.06); }
-    const cut = padBaseCut + harmonyLevel * 1600 + (crescendo ? 1800 : 0);
-    padFilter.frequency.setTargetAtTime(cut, ctx.currentTime, 0.4);
   }
 
   function kick(t, level) {
@@ -2853,24 +2890,31 @@ const Sound = (() => {
     o.start(t); o.stop(t + 0.25);
   }
 
-  function noiseBuffer(seconds) {
-    const len = Math.floor(ctx.sampleRate * seconds);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return buf;
+  /* One stretch of noise, made once and reused, so the drums make no garbage to clean
+   * up mid-song. Each sound starts at a random place in it. */
+  const NOISE_SECONDS = 6;
+  let noise = null;
+  function noiseFrom(src, t, seconds) {
+    if (!noise) {
+      const len = Math.floor(ctx.sampleRate * NOISE_SECONDS);
+      noise = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = noise.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    src.buffer = noise;
+    const len = Math.min(seconds, NOISE_SECONDS);
+    src.start(t, Math.random() * (NOISE_SECONDS - len), len);
   }
 
   function tick(t, level) {
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(0.05);
     const hp = ctx.createBiquadFilter();
     hp.type = 'highpass'; hp.frequency.value = 7000;
     const g = ctx.createGain();
     g.gain.setValueAtTime(level, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
     src.connect(hp); hp.connect(g); g.connect(musicBus);
-    src.start(t);
+    noiseFrom(src, t, 0.05);
   }
 
   function tap(quality) {
@@ -2901,7 +2945,6 @@ const Sound = (() => {
     if (!running) return;
     const t = ctx.currentTime;
     const src = ctx.createBufferSource();
-    src.buffer = noiseBuffer(seconds);
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.Q.value = 0.9;
@@ -2912,7 +2955,7 @@ const Sound = (() => {
     g.gain.exponentialRampToValueAtTime(level, t + seconds * 0.4);
     g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
     src.connect(bp); bp.connect(g); g.connect(sfxBus); g.connect(verbSend);
-    src.start(t);
+    noiseFrom(src, t, seconds);
   }
 
   function boom() {
@@ -5758,6 +5801,45 @@ const UI = (() => {
     if (titleClock >= 2) { titleClock = 0; document.title = (s.stats.taps > 0 ? fmt(s.light) + ' Light, ' : '') + 'Starsong'; }
   }
 
+  /* ---------- Music ---------- */
+  /* The beat is booked a little ahead on the audio clock. It used to be played as each
+   * frame noticed a beat had passed, so on a slow computer, with few and uneven frames,
+   * the notes came late, in clumps, or not at all. Now every frame books each beat due
+   * in the next LOOKAHEAD seconds at its exact moment, however the frames fall. */
+  const LOOKAHEAD = 0.25;
+  let booked = null;   // the last beat handed to the sound engine
+  let seenBeat = 0;
+  let frameAt = 0;     // the page-clock time that Game.s.beat belongs to
+
+  function music(now, lookahead) {
+    frameAt = now;
+    const s = Game.s;
+    const restarted = s.beat < seenBeat;   // a new run counts its beats from zero again
+    seenBeat = s.beat;
+    if (!Sound.running) { booked = null; return; }
+    const bps = Game.currentBps();
+    const first = Math.floor(s.beat);
+    // After a long freeze or a hidden tab, the missed beats are skipped
+    if (booked === null || restarted || booked < first - 1) booked = first;
+    const last = Math.floor(s.beat + (lookahead || LOOKAHEAD) * bps);
+    const harmony = s.harmony / Game.f.harmMax, cresc = s.cresc > 0;
+    for (let b = booked + 1; b <= last; b++) {
+      const at = now + (b - s.beat) / bps * 1000;
+      Sound.beat(b, bps, at, harmony, cresc);
+      const who = Game.pulsersAt(b);
+      if (who.length) Sound.pulse(who, at, who.length);
+    }
+    if (last > booked) booked = last;
+  }
+
+  /* Seconds from the last frame to an input event, so a tap is judged when it happened
+   * and not when the next frame got round to it. */
+  function sinceFrame(e) {
+    const now = performance.now();
+    const t = e && typeof e.timeStamp === 'number' && Math.abs(e.timeStamp - now) < 1000 ? e.timeStamp : now;
+    return Math.max(-0.1, Math.min(0.25, (t - frameAt) / 1000));
+  }
+
   /* ---------- Input ---------- */
   function onPointer(e) {
     if (e.button !== undefined && e.button > 0) return;
@@ -5766,7 +5848,7 @@ const UI = (() => {
       Game.catchComet();
       return;
     }
-    Game.tap();
+    Game.tap(sinceFrame(e));
   }
 
   /* Tab moves between the game's own buttons and wraps around, so focus never escapes
@@ -5794,7 +5876,7 @@ const UI = (() => {
     if (e.code === 'Space' || e.key === ' ') {
       if (tag === 'BUTTON') return;
       e.preventDefault();
-      if (!e.repeat) { Sound.start(Game.s.settings); Game.tap(); }
+      if (!e.repeat) { Sound.start(Game.s.settings); Game.tap(sinceFrame(e)); }
       return;
     }
     if (e.repeat) return;
@@ -5820,8 +5902,7 @@ const UI = (() => {
 
   /* ---------- Game events ---------- */
   function wireGame() {
-    Game.on('pulse', (e) => Sound.pulse(e.who, e.late, e.conj));
-    Game.on('beat', (e) => Sound.beat(e.beat, Game.currentBps(), e.late, Game.s.harmony / Game.f.harmMax, Game.s.cresc > 0));
+    // The beat and the planets' notes are booked ahead by music(), not played from here
     Game.on('tap', (e) => { Sound.tap(e.q); });
     Game.on('buy', (e) => { Sound.buy(e.i, e.first); layout(); });
     Game.on('stage', (i) => { Sound.setStage(i); Sound.chime([0, 2, 4, 7], 0.12, 0.9); });
@@ -5911,7 +5992,7 @@ const UI = (() => {
     openModal({ title: 'While you were gone', body: textBlock(lines), actions });
   }
 
-  return { init, frame, refresh, rebuildAll, layout, offlineReport, showLine, toast, selectTab, openChart, closeChart, confirmSupernova, confirmCollapse, syncPlay, progressPercent, songScale };
+  return { init, frame, music, refresh, rebuildAll, layout, offlineReport, showLine, toast, selectTab, openChart, closeChart, confirmSupernova, confirmCollapse, syncPlay, progressPercent, songScale };
 })();
 
 /* Starsong: Alloy account sync. The Alloy Studios site owns sign-in and gives the game
@@ -6148,6 +6229,7 @@ function startGame(hotData) {
     const dt = Math.min(seconds, 0.25);
     last = now;
     Game.tick(dt);
+    UI.music(now);
     Render.watchFrames(seconds);
     // The lowest graphics level draws the sky every other frame. The game never slows.
     undrawn += dt;
@@ -6161,11 +6243,13 @@ function startGame(hotData) {
   Cloud.init();
 
   // Browsers stop animation frames in hidden tabs, so keep time moving at a slower rate.
+  // The music then books further ahead, since this only runs about once a second.
   let lastHidden = Date.now();
   setInterval(() => {
     const now = Date.now();
     if (document.hidden) {
       Game.tick(Math.min((now - lastHidden) / 1000, 5));
+      UI.music(performance.now(), 1.6);
       Game.s.lastSeen = now;
     }
     lastHidden = now;

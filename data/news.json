@@ -1,6 +1,12 @@
 {
   "posts": [
     {
+      "date": "2026-11-28",
+      "title": "Starsong: steadier music on slower computers",
+      "body": "Thanks to a player who emailed us about Starsong's music cutting out. On slower computers the beat could stutter, bunch up or arrive late, and taps that were really on time could be judged as misses. The music is now scheduled ahead so it stays steady even when the game slows down, and every tap is judged at the exact moment you pressed. It also keeps an even beat if you switch to another tab. If you spot a bug in any of our games, email alloy-studios@googlegroups.com.",
+      "game": "starsong"
+    },
+    {
       "date": "2026-11-14",
       "title": "Symbiosis is out",
       "body": "Symbiosis is a fast top-down action roguelike where you are the parasite. One hit kills you, so you lunge into a monster, take it over and fight with its attacks while it dissolves around you. Burst out just before your host dies for a critical blast and chain straight into the next body. Survive waves of five creature types and grow a permanent mutation after each one. Sign in and your best score follows you to any device.",
