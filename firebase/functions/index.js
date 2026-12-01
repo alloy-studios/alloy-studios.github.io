@@ -24,7 +24,7 @@ const { validatorFor, Reject } = require("./validators");
 
 admin.initializeApp();
 const db = admin.firestore();
-const { FieldValue, Timestamp } = admin.firestore;
+const { FieldValue, Timestamp, FieldPath } = admin.firestore;
 
 const REGION = "us-central1";
 // maxInstances caps how far a bug or an attack can scale the bill.
@@ -257,6 +257,36 @@ exports.alloySession = onCall(CALL, async (req) => {
  */
 const BOARDS_SINCE = Date.parse("2026-12-01T00:00:00Z");
 const SEED_VERSION = 1;
+
+/**
+ * Seeds every existing player, not just the ones who come back: walks the
+ * players collection 100 at a time, remembering where it got to in
+ * meta/boardSeeding, until everyone is done for this SEED_VERSION. After that
+ * each run is one read. A player with no name yet is passed over here and
+ * seeded by alloySession once they choose one.
+ */
+exports.alloySeedBoards = onSchedule(
+  { schedule: "every 10 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 300 },
+  async () => {
+    const metaRef = db.collection("meta").doc("boardSeeding");
+    const meta = (await metaRef.get()).data() || {};
+    if (meta.version === SEED_VERSION && meta.done) return;
+    let cursor = meta.version === SEED_VERSION ? meta.cursor || null : null;
+    const stopAt = Date.now() + 240 * 1000;
+    while (Date.now() < stopAt) {
+      let q = db.collection("players").orderBy(FieldPath.documentId()).limit(100);
+      if (cursor) q = q.startAfter(cursor);
+      const page = await q.get();
+      if (page.empty) { await metaRef.set({ version: SEED_VERSION, done: true, cursor: null }); return; }
+      for (const d of page.docs) {
+        try {
+          if (await seedAllTime(d.id, d.data(), Date.now())) await d.ref.set({ boardsSeeded: SEED_VERSION }, { merge: true });
+        } catch (e) { console.warn("seeding", d.id, "failed:", e.message); }
+        cursor = d.id;
+      }
+      await metaRef.set({ version: SEED_VERSION, done: false, cursor });
+    }
+  });
 
 /** Returns true once this player is done (seeded, or nothing to seed). */
 async function seedAllTime(uid, p, now) {
