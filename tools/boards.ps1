@@ -15,7 +15,7 @@
          server feeds itself from what it saw a player gain between two
          accepted saves (no game code needed, but the field must be one the
          game's validator rate-limits)
-  format "e" when the score is a power of ten (shown as x10^N)
+  format "e" when the score is a power of ten (shown as 1eN, like Starsong)
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -41,7 +41,7 @@ $boards = @(
   @('speed-simulator-2-most',        'speed-simulator-2',      'race',        'prestiges',       'Most prestiges'),
   @('speed-simulator-2-wisps',       'speed-simulator-2',      'race',        'save:wisps',      'Most wisps earned'),
   @('tcg-cardshop-simulator-most',   'tcg-cardshop-simulator', 'race',        'customersServed', 'Most customers served'),
-  @('starsong-light',                'starsong',               'race',        'save:totalLight', 'Light climbed', 'e'),
+  @('starsong-light',                'starsong',               'race',        'save:totalLight', 'Most Light',    'e'),
   @('starsong-supernovas',           'starsong',               'race',        'save:supernovas', 'Most Supernovas'),
   @('project-hero-kills',            'project-hero',           'race',        'save:kills',      'Most enemies defeated'),
   @('project-hero-levels',           'project-hero',           'race',        'save:level',      'Most levels gained'),

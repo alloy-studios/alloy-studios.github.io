@@ -2,6 +2,12 @@
   "posts": [
     {
       "date": "2026-11-30",
+      "title": "Starsong's Light board reads like the game",
+      "body": "Starsong's Light leaderboard is now called Most Light, and it writes Light the way the game does: 1e2,590 instead of the odd-looking ×10^2,590.",
+      "game": "starsong"
+    },
+    {
+      "date": "2026-11-30",
       "title": "Leaderboards for 22 games, and your old progress counts",
       "body": "Nine more games have joined the leaderboards: Starsong, Project Hero, Meridian, Umbra, Rats With Wings, Aura Fighters, Grand Line, Elementalis and Sole & Co. Games that track more than one thing now have more than one board, like Starsong's Light and Supernovas, Project Hero's enemies, levels and coins, or Umbra's wins and ultimates. All-time boards now count what you did before leaderboards existed, too: if you had an Alloy account before December, your saved progress is added the next time you open the site signed in. A few boards start fresh because the games never recorded those stats, like Neon Survivor Legends' bosses in one run.",
       "game": null

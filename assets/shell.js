@@ -93,8 +93,8 @@ const Alloy = (() => {
      the player's own row is lit using mine.rank. */
   function boardHTML(b, rows = 10) {
     const me = b.mine && b.mine.rank;
-    // "e": the score is a power of ten (Starsong's Light climbs by orders of magnitude)
-    const show = v => (b.format === 'e' ? '×10^' : '') + fmt(v);
+    // "e": the score is a power of ten, written the way Starsong writes it (1e2,590)
+    const show = v => (b.format === 'e' ? '1e' : '') + fmt(v);
     const list = b.top.slice(0, rows).map((r, i) => `
       <li class="${i + 1 === me ? 'me' : ''}"><span class="rk">${i + 1}</span>
         <span class="nm">${esc(r.name)}</span><span class="sc">${show(r.score)}</span></li>`).join('');
