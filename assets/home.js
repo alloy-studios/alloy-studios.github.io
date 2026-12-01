@@ -1,15 +1,21 @@
-/* The front page is about the studio, not the catalogue.
-   Masthead -> what Alloy Studios is -> one spotlight game -> contact -> news.
-   The full library lives on /all/. All copy comes from site.* in games.json. */
+/* The front page is the arcade: a featured game and what was just updated,
+   rows of games by kind, the leaderboards, then news, what's next and who
+   makes them. The full library lives on /all/. Copy comes from site.* in
+   games.json. */
 
 const NEWS_URL = '/data/news.json';
 
-// The logo, plus a layer masked to its shape that a highlight sweeps across.
-const MARK = `<div class="mark" aria-hidden="true">
-  <img src="/assets/brand/logo.webp" alt="" width="560" height="455">
-  <span class="sheen"></span>
-</div>`;
+// Front-page rows: a heading, the tags that put a game in it, and the tag
+// /all/ filters by for "See all".
+const ROWS = [
+  { title: 'Action',             tags: ['action', 'fighting', 'roguelite', 'roguelike'], link: 'action' },
+  { title: 'Idle & incremental', tags: ['idle', 'incremental'],                         link: 'idle' },
+  { title: 'Arcade',             tags: ['arcade', 'one-button', 'score-attack'],        link: 'arcade' },
+  { title: 'RPG & adventure',    tags: ['rpg', 'adventure', 'open-world'],              link: 'rpg' },
+  { title: 'Sim & sandbox',      tags: ['simulation', 'management', 'sandbox'],         link: 'simulation' },
+];
 
+const TROPHY = '<svg viewBox="0 0 24 24"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
 // Only the newest few posts show; the rest sit behind a button so the front
 // page doesn't grow with every update.
 const NEWS_SHOWN = 4;
@@ -59,12 +65,14 @@ function wireOlderNews() {
 
 Alloy.boot(async ({ games, site }) => {
   const main = document.querySelector('main');
+  const added = g => Date.parse(g.added || '') || 0;
+  const newest = [...games].sort((a, b) => added(b) - added(a));
 
-  // The spotlight is the game marked "featured", else the most recently added.
-  const spotlight = games.find(g => g.featured) ||
-    [...games].sort((a, b) => String(b.added || '').localeCompare(String(a.added || '')))[0];
-
-  const about = site.about || [];
+  // The featured game is the one marked "featured", else the most recently added.
+  const spotlight = games.find(g => g.featured) || newest[0];
+  const updated = games.filter(g => g !== spotlight)
+    .sort((a, b) => Alloy.revTime(b) - Alloy.revTime(a)).slice(0, 4);
+  const isNew = spotlight && Alloy.badgeOf(spotlight) === 'new';
 
   let posts = [];
   try {
@@ -75,68 +83,86 @@ Alloy.boot(async ({ games, site }) => {
   // Assembled at runtime rather than sitting in the HTML as plain text - it
   // will not stop a determined scraper, but it skips the lazy ones.
   const mail = site.contact ? site.contact.split('@') : null;
+  const about = site.about || [];
+
+  const row = (title, list, link) => list.length ? `
+    <section class="row">
+      <div class="section-head"><h2>${Alloy.esc(title)}</h2>
+        ${link ? `<a class="see-all" href="${link}">See all &rarr;</a>` : ''}</div>
+      <div class="rail">${list.map(Alloy.cardHTML).join('')}</div>
+    </section>` : '';
 
   main.innerHTML = `
-    <section class="masthead">
-      <div class="wrap masthead-inner">
-        ${MARK}
-        <h1 class="chrome-text">${Alloy.esc(site.name || 'Alloy Studios')}</h1>
-        <p class="lede">${Alloy.esc(site.tagline || '')}</p>
-        <p class="intro">${Alloy.esc(site.intro || '')}</p>
-        <div class="cta">
-          <a class="btn" href="/all/">Browse all ${games.length} games</a>
-          ${spotlight ? `<a class="btn ghost" href="/${Alloy.esc(spotlight.id)}/">Play ${Alloy.esc(spotlight.title)}</a>` : ''}
-        </div>
-      </div>
-    </section>
-
     <div class="wrap">
-      ${about.length ? `
-        <section class="studio">
-          <div class="section-head"><h2>About the studio</h2></div>
-          <div class="prose">${about.map(p => `<p>${Alloy.esc(p)}</p>`).join('')}</div>
-        </section>` : ''}
-
       ${spotlight ? `
-        <section class="spotlight">
-          <div class="section-head"><h2>Latest release</h2>
-            <a class="see-all" href="/all/">All games &rarr;</a></div>
-          <a class="hero" href="/${Alloy.esc(spotlight.id)}/">
+        <section class="home-top">
+          <a class="feature" href="/${Alloy.esc(spotlight.id)}/">
             ${Alloy.artHTML(spotlight)}
             <div class="body">
-              <div class="eyebrow">${Alloy.esc((spotlight.tags || [])[0] || 'New')}</div>
+              <div class="eyebrow">${isNew ? 'New release' : 'Featured'}</div>
               <h2>${Alloy.esc(spotlight.title)}</h2>
-              <p>${Alloy.esc(spotlight.description || spotlight.tagline || '')}</p>
-              <span class="btn">Play now</span>
+              <p>${Alloy.esc(spotlight.tagline || spotlight.description || '')}</p>
+              <span class="btn play-btn"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>Play now</span>
             </div>
           </a>
+          <aside class="feature-side">
+            <div class="side-head">Just updated</div>
+            ${updated.map(g => `
+              <a class="mini" href="/${Alloy.esc(g.id)}/">
+                ${Alloy.artHTML(g)}
+                <div><b>${Alloy.esc(g.title)}</b><span>${Alloy.badgeOf(g) === 'new' ? 'New game' : 'New update'}</span></div>
+              </a>`).join('')}
+          </aside>
         </section>` : ''}
 
-      ${(site.roadmap || []).length ? `
-        <section class="roadmap">
-          <div class="section-head"><h2>What's next</h2></div>
-          <ol class="timeline">
-            ${site.roadmap.map(step => `
-              <li class="${/^shipped/i.test(step.status || '') ? 'done' : 'wip'}">
-                <span class="status">${Alloy.esc(step.status || '')}</span>
-                <h3>${Alloy.esc(step.title || '')}</h3>
-                <p>${Alloy.esc(step.detail || '')}</p>
-              </li>`).join('')}
-          </ol>
-        </section>` : ''}
+      ${row('New games', newest.slice(0, 12), '/all/')}
 
-      ${mail ? `
-        <section class="contact" id="contact">
-          <div class="section-head"><h2>Contact</h2></div>
-          <div class="contact-body">
-            <p>Bug reports, ideas, or just want to say a game broke in an
-               interesting way? Send an email and it will get read.</p>
-            <a class="btn" id="mail" href="#">Email Alloy Studios</a>
-            <p class="addr"><span id="addr"></span></p>
+      <a class="lb-banner" href="/leaderboards/">
+        <span class="trophy">${TROPHY}</span>
+        <div>
+          <h2>Climb the leaderboards</h2>
+          <p>Monthly and all-time boards for most of our games. Sign in, pick a player name and get your name up there.</p>
+        </div>
+        <span class="btn ghost">See the leaderboards</span>
+      </a>
+
+      ${ROWS.map(r => row(r.title,
+        newest.filter(g => (g.tags || []).some(t => r.tags.includes(t))).slice(0, 12),
+        '/all/?tag=' + encodeURIComponent(r.link))).join('')}
+
+      <div class="home-cols">
+        <div>${newsHTML(posts, games)}</div>
+        <div>
+          ${(site.roadmap || []).length ? `
+            <section class="roadmap">
+              <div class="section-head"><h2>What's next</h2></div>
+              <ol class="timeline">
+                ${site.roadmap.map(step => `
+                  <li class="${/^shipped/i.test(step.status || '') ? 'done' : 'wip'}">
+                    <span class="status">${Alloy.esc(step.status || '')}</span>
+                    <h3>${Alloy.esc(step.title || '')}</h3>
+                    <p>${Alloy.esc(step.detail || '')}</p>
+                  </li>`).join('')}
+              </ol>
+            </section>` : ''}
+        </div>
+      </div>
+
+      ${about.length || mail ? `
+        <section class="studio">
+          <div class="section-head"><h2>About ${Alloy.esc(site.name || 'Alloy Games')}</h2></div>
+          <div class="prose">
+            ${site.intro ? `<p>${Alloy.esc(site.intro)}</p>` : ''}
+            ${about.map(p => `<p>${Alloy.esc(p)}</p>`).join('')}
           </div>
+          ${mail ? `
+            <div class="contact-body" id="contact">
+              <p>Bug reports, ideas, or just want to say a game broke in an
+                 interesting way? Send an email and it will get read.</p>
+              <a class="btn" id="mail" href="#">Email us</a>
+              <p class="addr"><span id="addr"></span></p>
+            </div>` : ''}
         </section>` : ''}
-
-      ${newsHTML(posts, games)}
     </div>`;
 
   if (mail) {
@@ -149,7 +175,6 @@ Alloy.boot(async ({ games, site }) => {
   wireOlderNews();
   wireUpdateLog(games);
 });
-
 /* The per-game changelogs are long, so they live behind a button rather than
    on the page. Loaded only when the dialog is first opened. */
 function wireUpdateLog(games) {

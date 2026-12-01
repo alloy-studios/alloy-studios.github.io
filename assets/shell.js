@@ -1,5 +1,5 @@
 /* ===========================================================
-   Alloy Studios - shared shell script
+   Alloy Games - shared shell script
    Loaded by every page. Two responsibilities:
      1. Build the header (logo + search) that every page shares.
      2. Render whichever page it is on, from data/games.json.
@@ -57,20 +57,38 @@ const Alloy = (() => {
     return (w.length > 1 ? w[0][0] + w[1][0] : title.slice(0, 2)).toUpperCase();
   }
 
-  function artHTML(game, cls) {
+  // `extra` is markup laid over the art (a card's badge and play button).
+  function artHTML(game, extra = '') {
     if (game.thumb) {
       // The colour tile sits behind the image, so a card is never an empty
       // box while its lazy-loaded thumbnail is still on the way.
-      return `<div class="art" style="${artStyle(game)}"><img src="${esc(game.thumb)}" alt="" loading="lazy"></div>`;
+      return `<div class="art" style="${artStyle(game)}"><img src="${esc(game.thumb)}" alt="" loading="lazy">${extra}</div>`;
     }
     return `<div class="art" style="${artStyle(game)}">
-      <div class="mono">${esc(initials(game.title))}</div>
+      <div class="mono">${esc(initials(game.title))}</div>${extra}
     </div>`;
   }
 
+  /* "New" for 30 days after a game is added, then "Updated" for 14 days
+     after each new build (its rev stamp, YYYYMMDD-HHMM). */
+  const DAY = 864e5;
+  const revTime = g => {
+    const m = /^(\d{4})(\d{2})(\d{2})/.exec(g.rev || '');
+    return m ? Date.UTC(+m[1], m[2] - 1, +m[3]) : 0;
+  };
+  function badgeOf(game) {
+    const now = Date.now();
+    if (now - (Date.parse(game.added || '') || 0) < 30 * DAY) return 'new';
+    if (now - revTime(game) < 14 * DAY) return 'upd';
+    return '';
+  }
+
+  const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>';
+
   function cardHTML(game) {
+    const badge = badgeOf(game);
     return `<a class="card" href="/${esc(game.id)}/">
-      ${artHTML(game)}
+      ${artHTML(game, (badge ? `<span class="badge ${badge}">${badge === 'new' ? 'New' : 'Updated'}</span>` : '') + PLAY)}
       <div class="meta">
         <h3>${esc(game.title)}</h3>
         <p>${esc(game.tagline || (game.tags || []).join(', '))}</p>
@@ -150,14 +168,14 @@ const Alloy = (() => {
 
   /* ---------- shared header ---------- */
 
-  const LOGO = '<img src="/assets/brand/logo-sm.webp" alt="" width="120" height="97">';
+  const LOGO = '<img src="/assets/brand/logo-sm.webp" alt="" width="128" height="128">';
 
   function renderHeader() {
     const el = document.createElement('header');
     el.className = 'site-header';
     el.innerHTML = `
-      <a class="brand" href="/" aria-label="Alloy Studios home">
-        ${LOGO}<span><b>Alloy</b> Studios</span>
+      <a class="brand" href="/" aria-label="Alloy Games home">
+        ${LOGO}<span><b>Alloy</b> Games</span>
       </a>
       <div class="search-wrap">
         <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -235,7 +253,7 @@ const Alloy = (() => {
   function renderFooter() {
     const f = document.createElement('footer');
     f.className = 'site-footer';
-    f.innerHTML = `${LOGO}<span>&copy; ${new Date().getFullYear()} ${esc(state.site.name || 'Alloy Studios')}</span>
+    f.innerHTML = `${LOGO}<span>&copy; ${new Date().getFullYear()} ${esc(state.site.name || 'Alloy Games')}</span>
       <span>&middot;</span><a href="/">Home</a>
       <span>&middot;</span><a href="/all/">All games</a>
       <span>&middot;</span><a href="/leaderboards/">Leaderboards</a>`;
@@ -297,7 +315,7 @@ const Alloy = (() => {
       <main class="framed">
         <div>
           <h1>You're playing on someone else's site</h1>
-          <p>Alloy Studios games are free, and they live at alloy-studios.github.io.
+          <p>Alloy Games are free, and they live at alloy-studios.github.io.
              This page has been embedded somewhere else, probably to show you their ads.</p>
           <a class="btn" href="${esc(location.href)}" target="_top" rel="noopener">Play at alloy-studios.github.io</a>
         </div>
@@ -325,5 +343,5 @@ const Alloy = (() => {
     cursorLight();
   }
 
-  return { boot, cardHTML, artHTML, artStyle, esc, initials, search, boardHTML, seasonName, fmt, get state() { return state; } };
+  return { boot, cardHTML, artHTML, artStyle, esc, initials, search, boardHTML, seasonName, fmt, revTime, badgeOf, PLAY, get state() { return state; } };
 })();

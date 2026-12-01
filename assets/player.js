@@ -20,7 +20,7 @@ Alloy.boot(({ games, site }) => {
   const game = games.find(g => g.id === id);
 
   if (!game) {
-    document.title = 'Game not found - ' + (site.name || 'Alloy Studios');
+    document.title = 'Game not found - ' + (site.name || 'Alloy Games');
     main.innerHTML = `<div class="wrap"><div class="empty">
       <h2>That game is not here</h2>
       <p>No game with the id <code>${Alloy.esc(id)}</code>. Try the search box above.</p>
@@ -30,7 +30,7 @@ Alloy.boot(({ games, site }) => {
   }
 
   /* --- page metadata, so links and tabs look right per game --- */
-  document.title = `${game.title} - Play free on ${site.name || 'Alloy Studios'}`;
+  document.title = `${game.title} - Play free on ${site.name || 'Alloy Games'}`;
   const meta = (name, content, prop) => {
     const m = document.createElement('meta');
     m.setAttribute(prop ? 'property' : 'name', name);

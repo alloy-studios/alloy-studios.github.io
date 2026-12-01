@@ -1,4 +1,4 @@
-# Alloy Studios — one site, every game
+# Alloy Games — one site, every game
 
 This folder is the whole website. Push it to the repo **`alloy-studios/alloy-studios.github.io`**
 and you get:
@@ -169,7 +169,7 @@ the `site` block at the top of `data/games.json` — no code to touch:
 
 ```json
 "site": {
-  "name":    "Alloy Studios",
+  "name":    "Alloy Games",
   "tagline": "the one line under the logo",
   "intro":   "the paragraph under that",
   "about":   ["first paragraph of About the studio", "second paragraph"],
