@@ -77,6 +77,8 @@ Alloy.boot(({ games, site }) => {
         </dl>
       </div>
 
+      <div id="boards"></div>
+
       ${others.length ? `
         <div class="section-head"><h2>More games</h2></div>
         <div class="grid">${others.map(Alloy.cardHTML).join('')}</div>` : ''}
@@ -106,4 +108,21 @@ Alloy.boot(({ games, site }) => {
     if (document.fullscreenElement) document.exitFullscreen();
     else (stage.requestFullscreen || stage.webkitRequestFullscreen).call(stage);
   });
+
+  /* --- leaderboards: only games with a board in data/events.json get one.
+     Live boards first (this month, then all time), then last month's final. */
+  const AA = window.AlloyAccount;
+  const boardsEl = document.getElementById('boards');
+  if (AA && AA.boards) {
+    const order = b => (b.phase === 'live' ? 0 : 2) + (b.season ? 0 : 1);
+    const paint = () => AA.boards(game.id).then(r => {
+      const list = ((r && r.boards) || []).filter(b => b.phase === 'live' || b.top.length)
+        .sort((a, b) => order(a) - order(b));
+      boardsEl.innerHTML = list.length ? `
+        <div class="section-head"><h2>Leaderboard</h2>
+          <a class="see-all" href="/leaderboards/">All leaderboards</a></div>
+        <div class="boards">${list.map(b => Alloy.boardHTML(b)).join('')}</div>` : '';
+    });
+    AA.ready.then(() => { paint(); AA.onChange(paint); });   // later: sign-in, sign-out, a new name
+  }
 });

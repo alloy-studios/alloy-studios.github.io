@@ -82,27 +82,62 @@ const ms = (ts) => (ts && typeof ts.toMillis === "function" ? ts.toMillis() : 0)
 
 // ----------------------------------------------------------------- events ---
 
-let eventsCache = { at: 0, list: [] };
+let eventsCache = { at: 0, raw: [] };
 
+/** The events file, expanded for this moment: a monthly entry becomes this
+ *  month's and last month's copies (see expandMonthly). The file is cached;
+ *  the expansion is not, so a new month starts on the dot. */
 async function loadEvents() {
-  if (Date.now() - eventsCache.at < 5 * 60 * 1000) return eventsCache.list;
+  const now = Date.now();
+  return (await loadRawEvents()).flatMap((e) => expandMonthly(e, now)).map(normaliseEvent).filter(Boolean);
+}
+
+/**
+ * "repeat": "monthly" turns one entry into a fresh event every calendar month
+ * (UTC), from its startsAt until its endsAt, with the month added to the id:
+ * "orbit-dash-best" runs as "orbit-dash-best-2026-12", then "-2027-01"...
+ * Last month's copy stays listed so its final board can be shown and claimed.
+ * assets/account.js expands it the same way, so games see the same ids.
+ */
+function expandMonthly(e, now) {
+  if (!e || e.repeat !== "monthly") return [e];
+  const from = Date.parse(e.startsAt), until = Date.parse(e.endsAt);
+  if (!Number.isFinite(from) || !Number.isFinite(until)) return [];
+  const d = new Date(now);
+  const out = [];
+  for (const back of [1, 0]) {
+    const start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1);
+    const end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back + 1, 1);
+    if (end <= from || start >= until) continue;
+    const season = new Date(start).toISOString().slice(0, 7);
+    out.push({ ...e, id: `${e.id}-${season}`, season,
+      startsAt: new Date(Math.max(start, from)).toISOString(), endsAt: new Date(Math.min(end, until)).toISOString() });
+  }
+  return out;
+}
+
+async function loadRawEvents() {
+  if (Date.now() - eventsCache.at < 5 * 60 * 1000) return eventsCache.raw;
   try {
     const res = await fetch(EVENTS_URL, { headers: { "Cache-Control": "no-cache" } });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const json = await res.json();
-    const list = (Array.isArray(json.events) ? json.events : []).map(normaliseEvent).filter(Boolean);
-    eventsCache = { at: Date.now(), list };
+    eventsCache = { at: Date.now(), raw: Array.isArray(json.events) ? json.events : [] };
   } catch (e) {
     // Keep serving the last good copy; try again in about a minute.
     console.warn("events fetch failed:", e.message);
     eventsCache.at = Date.now() - 4 * 60 * 1000;
   }
-  return eventsCache.list;
+  return eventsCache.raw;
 }
+
+/** "race" ranks players by their total over the event (most prestiges this
+ *  month); "leaderboard" by their single best score. Both keep a public top. */
+const BOARD_TYPES = ["leaderboard", "race"];
 
 function normaliseEvent(e) {
   if (!e || typeof e.id !== "string" || !/^[a-z0-9-]{3,60}$/.test(e.id)) return null;
-  if (!["personal", "community", "leaderboard"].includes(e.type)) return null;
+  if (!["personal", "community", ...BOARD_TYPES].includes(e.type)) return null;
   const start = Date.parse(e.startsAt);
   const end = Date.parse(e.endsAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
@@ -117,11 +152,26 @@ function normaliseEvent(e) {
     gameId: String(e.gameId || ""),
     type: e.type,
     metric: String(e.metric || ""),
+    title: String(e.title || "").slice(0, 80),
+    season: e.season || null,
     start,
     end,
     claimUntil: end + (Number(e.claimDays) || 7) * 864e5,
     tiers,
   };
+}
+
+/** Puts a player's score on a board's top 50. Only touches the shared doc when
+ *  it actually changes, so most submissions cost no write to it. */
+function putOnBoard(tx, stateRef, st, uid, name, score) {
+  const top = (st && st.exists && st.data().top) || [];
+  const mineOnBoard = top.find((r) => r.uid === uid);
+  const qualifies = top.length < TOP_N || score > top[top.length - 1].score;
+  if (!qualifies || (mineOnBoard && score <= mineOnBoard.score)) return;
+  const next = top.filter((r) => r.uid !== uid);
+  next.push({ uid, name, score });
+  next.sort((a, b) => b.score - a.score);
+  tx.set(stateRef, { top: next.slice(0, TOP_N) }, { merge: true });
 }
 
 function phase(ev, now) {
@@ -317,6 +367,57 @@ exports.alloyEvents = onCall(CALL, async (req) => {
 });
 
 /**
+ * Public leaderboards, for guests too: the top 25 of every board that is live
+ * or just finished, and (signed in) where I stand. Each board is one document,
+ * kept for a minute per instance, so a busy leaderboards page costs a handful
+ * of reads rather than one per visitor.
+ */
+const boardCache = new Map();   // eventId -> { at, top }
+const BOARD_TTL_MS = 60 * 1000;
+
+exports.alloyBoards = onCall(CALL, async (req) => {
+  const now = Date.now();
+  const gameId = (req.data || {}).gameId;
+  const uid = req.auth && req.auth.uid;
+  const list = (await loadEvents()).filter((e) => {
+    const ph = phase(e, now);
+    return BOARD_TYPES.includes(e.type) && (ph === "live" || ph === "claiming") && (!gameId || e.gameId === gameId);
+  });
+  if (!list.length) return { serverTime: now, boards: [] };
+
+  const stale = list.filter((e) => !(boardCache.has(e.id) && now - boardCache.get(e.id).at < BOARD_TTL_MS));
+  if (stale.length) {
+    const snaps = await db.getAll(...stale.map((e) => db.collection("eventstate").doc(e.id)));
+    snaps.forEach((s, i) => boardCache.set(stale[i].id, { at: now, top: (s.exists && s.data().top) || [] }));
+  }
+  const mine = {};
+  if (uid) {
+    const snaps = await db.getAll(...list.map((e) => playerRef(uid).collection("events").doc(e.id)));
+    snaps.forEach((s, i) => { if (s.exists) mine[list[i].id] = s.data(); });
+  }
+
+  return {
+    serverTime: now,
+    boards: list.map((e) => {
+      const top = boardCache.get(e.id).top;
+      const board = {
+        id: e.id, gameId: e.gameId, type: e.type, metric: e.metric, title: e.title, season: e.season,
+        phase: phase(e, now), endsAt: e.end,
+        top: top.slice(0, 25).map((r) => ({ name: r.name, score: r.score })),
+      };
+      if (uid) {
+        const m = mine[e.id] || {};
+        board.mine = {
+          score: e.type === "race" ? Math.floor(m.progress || 0) : (m.best || 0),
+          rank: top.findIndex((r) => r.uid === uid) + 1,   // 0: not in the top 50
+        };
+      }
+      return board;
+    }),
+  };
+});
+
+/**
  * Event progress. For personal and community events `amount` is an increment;
  * for leaderboards it is a run's score. Either way it is checked against the
  * game's physical rate for that metric over real server time since this
@@ -338,7 +439,7 @@ exports.alloyProgress = onCall(CALL, async (req) => {
 
   const result = await db.runTransaction(async (tx) => {
     const reads = [tx.get(mineRef), tx.get(playerRef(uid))];
-    if (ev.type === "leaderboard") reads.push(tx.get(stateRef));
+    if (BOARD_TYPES.includes(ev.type)) reads.push(tx.get(stateRef));
     const [m, p, st] = await Promise.all(reads);
     const mine = m.exists ? m.data() : {};
     const pd = p.exists ? p.data() : {};
@@ -354,17 +455,7 @@ exports.alloyProgress = onCall(CALL, async (req) => {
       const score = Math.floor(amount);
       const best = Math.max(mine.best || 0, score);
       tx.set(mineRef, { best, lastAt: Timestamp.fromMillis(now) }, { merge: true });
-
-      // Only touch the shared board when this actually changes it.
-      const top = (st && st.exists && st.data().top) || [];
-      const mineOnBoard = top.find((r) => r.uid === uid);
-      const qualifies = top.length < TOP_N || best > top[top.length - 1].score;
-      if (qualifies && (!mineOnBoard || best > mineOnBoard.score)) {
-        const next = top.filter((r) => r.uid !== uid);
-        next.push({ uid, name: pd.name, score: best });
-        next.sort((a, b) => b.score - a.score);
-        tx.set(stateRef, { top: next.slice(0, TOP_N) }, { merge: true });
-      }
+      putOnBoard(tx, stateRef, st, uid, pd.name, best);
       return { best };
     }
 
@@ -373,6 +464,8 @@ exports.alloyProgress = onCall(CALL, async (req) => {
     const accepted = Math.min(amount, cap);
     const progress = (mine.progress || 0) + accepted;
     tx.set(mineRef, { progress, lastAt: Timestamp.fromMillis(now) }, { merge: true });
+    // A race counts for everyone, but only a named player shows on its board.
+    if (ev.type === "race" && pd.name) putOnBoard(tx, stateRef, st, uid, pd.name, Math.floor(progress));
     return { progress, accepted };
   });
 
@@ -403,7 +496,7 @@ exports.alloyClaim = onCall(CALL, async (req) => {
     const mine = m.exists ? m.data() : {};
     if ((mine.claimed || []).includes(i)) return { reward: tier.reward, already: true };
 
-    const value = ev.type === "personal" ? (mine.progress || 0)
+    const value = ev.type === "personal" || ev.type === "race" ? (mine.progress || 0)
       : ev.type === "leaderboard" ? (mine.best || 0)
       : ((st && st.exists && st.data().total) || 0);
     if (ev.type === "community" && !(mine.progress > 0)) {

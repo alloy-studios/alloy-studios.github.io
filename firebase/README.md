@@ -120,7 +120,9 @@ Per signed-in player per day, roughly: 30 function calls, 55 database reads,
 
 The designs that keep it there:
 - **Leaderboards** are one document holding the top 50, not a query — one read
-  per view instead of fifty.
+  per view instead of fifty. `alloyBoards` (public, guests too) also keeps
+  each board in memory for a minute, so the leaderboards page costs a few
+  reads however many people open it.
 - **Community totals** are split across 10 counters and summed into one
   document every 10 minutes — one read per view, and no write queueing.
 - **Events** are a file on the website, not database documents — free to show.

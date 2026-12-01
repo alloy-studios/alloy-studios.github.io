@@ -18,6 +18,11 @@
       },
       {
         "status": "Shipped",
+        "title": "Leaderboards",
+        "detail": "Monthly and all-time leaderboards for thirteen games so far, on their own page and under every game. Sign in and choose a player name to get on them. More games are joining."
+      },
+      {
+        "status": "Shipped",
         "title": "New games",
         "detail": "With the back catalogue caught up, the focus went back to making new things: Hardburn, Rats With Wings, Tomorrowless, Speed Simulator 2, Nitro Pitch, Project Hero, Starsong, Sandforge and Symbiosis."
       },

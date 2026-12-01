@@ -1,3 +1,30 @@
 {
-  "events": []
+  "events": [
+    { "id": "orbit-dash-best", "gameId": "orbit-dash", "type": "leaderboard", "metric": "score", "title": "Best score", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "orbit-dash-best-alltime", "gameId": "orbit-dash", "type": "leaderboard", "metric": "score", "title": "Best score", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "cosmic-climb-best", "gameId": "cosmic-climb", "type": "leaderboard", "metric": "score", "title": "Best score", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "cosmic-climb-best-alltime", "gameId": "cosmic-climb", "type": "leaderboard", "metric": "score", "title": "Best score", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "symbiosis-best", "gameId": "symbiosis", "type": "leaderboard", "metric": "score", "title": "Best score", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "symbiosis-best-alltime", "gameId": "symbiosis", "type": "leaderboard", "metric": "score", "title": "Best score", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "neon-survivor-legends-best", "gameId": "neon-survivor-legends", "type": "leaderboard", "metric": "bosses", "title": "Most bosses in one run", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "neon-survivor-legends-best-alltime", "gameId": "neon-survivor-legends", "type": "leaderboard", "metric": "bosses", "title": "Most bosses in one run", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "leveling-the-system-best", "gameId": "leveling-the-system", "type": "leaderboard", "metric": "kills", "title": "Most kills in one run", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "leveling-the-system-best-alltime", "gameId": "leveling-the-system", "type": "leaderboard", "metric": "kills", "title": "Most kills in one run", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "port-vesper-best", "gameId": "port-vesper", "type": "leaderboard", "metric": "driftPoints", "title": "Best drift", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "port-vesper-best-alltime", "gameId": "port-vesper", "type": "leaderboard", "metric": "driftPoints", "title": "Best drift", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "abyssal-dredging-most", "gameId": "abyssal-dredging", "type": "race", "metric": "dredges", "title": "Most dredges", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "abyssal-dredging-most-alltime", "gameId": "abyssal-dredging", "type": "race", "metric": "dredges", "title": "Most dredges", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "hardburn-most", "gameId": "hardburn", "type": "race", "metric": "targets", "title": "Most runs completed", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "hardburn-most-alltime", "gameId": "hardburn", "type": "race", "metric": "targets", "title": "Most runs completed", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "madballs-most", "gameId": "madballs", "type": "race", "metric": "levelsCleared", "title": "Most levels cleared", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "madballs-most-alltime", "gameId": "madballs", "type": "race", "metric": "levelsCleared", "title": "Most levels cleared", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "redwater-most", "gameId": "redwater", "type": "race", "metric": "bounties", "title": "Most bounties", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "redwater-most-alltime", "gameId": "redwater", "type": "race", "metric": "bounties", "title": "Most bounties", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "speed-simulator-most", "gameId": "speed-simulator", "type": "race", "metric": "prestiges", "title": "Most prestiges", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "speed-simulator-most-alltime", "gameId": "speed-simulator", "type": "race", "metric": "prestiges", "title": "Most prestiges", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "speed-simulator-2-most", "gameId": "speed-simulator-2", "type": "race", "metric": "prestiges", "title": "Most prestiges", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "speed-simulator-2-most-alltime", "gameId": "speed-simulator-2", "type": "race", "metric": "prestiges", "title": "Most prestiges", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "tcg-cardshop-simulator-most", "gameId": "tcg-cardshop-simulator", "type": "race", "metric": "customersServed", "title": "Most customers served", "repeat": "monthly", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" },
+    { "id": "tcg-cardshop-simulator-most-alltime", "gameId": "tcg-cardshop-simulator", "type": "race", "metric": "customersServed", "title": "Most customers served", "startsAt": "2026-12-01T00:00:00Z", "endsAt": "2100-01-01T00:00:00Z" }
+  ]
 }

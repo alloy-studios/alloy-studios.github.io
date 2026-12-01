@@ -214,9 +214,20 @@ Events are defined by the site owner in `data/events.json` in the site repo:
 ```
 
 `type` is `personal` (your own counter), `community` (everyone's counters
-summed), or `leaderboard` (best score, public player names). `metric` must be
-one your validator lists in `events` — an event on a metric the validator
-doesn't declare is refused by the server.
+summed), `leaderboard` (best single score, public player names) or `race`
+(your total over the event, public player names: "most prestiges this
+month"). `metric` must be one your validator lists in `events`, or one the
+site adds in `validators/boards.js` — an event on a metric neither declares
+is refused by the server.
+
+Games treat a `race` like a personal event: report it with `AA.progress`.
+Only `leaderboard` takes `AA.score`.
+
+`"repeat": "monthly"` makes one entry run every calendar month (UTC) between
+its `startsAt` and `endsAt`, with the month added to its id
+(`orbit-dash-best-2026-12`). Every game's boards are listed on
+`/leaderboards/` and under the game; both read them through
+`AA.boards(gameId)`, which works for guests too.
 
 In the game: on load, `AA.events(id)` and keep the `live` ones. When the
 metric happens, call `AA.progress(eventId, n)` (or `AA.score` for

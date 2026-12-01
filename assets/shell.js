@@ -78,6 +78,50 @@ const Alloy = (() => {
     </a>`;
   }
 
+  /* ---------- leaderboards (the /leaderboards/ page and every game page) ---------- */
+
+  const fmt = n => Math.floor(Number(n) || 0).toLocaleString('en-US');
+
+  // "2026-12" -> "December 2026"; no season means an all-time board.
+  function seasonName(season) {
+    if (!season) return 'All time';
+    const [y, m] = season.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  /* One board from AlloyAccount.boards(). `rows` is how many places to show;
+     the player's own row is lit using mine.rank. */
+  function boardHTML(b, rows = 10) {
+    const me = b.mine && b.mine.rank;
+    const list = b.top.slice(0, rows).map((r, i) => `
+      <li class="${i + 1 === me ? 'me' : ''}"><span class="rk">${i + 1}</span>
+        <span class="nm">${esc(r.name)}</span><span class="sc">${fmt(r.score)}</span></li>`).join('');
+    let foot;
+    const user = window.AlloyAccount && window.AlloyAccount.user();
+    if (!user) foot = `<button type="button" class="board-cta" data-board="signin">Sign in</button> to get on the board.`;
+    else if (!user.name) foot = `<button type="button" class="board-cta" data-board="name">Choose a player name</button> to get on the board.`;
+    else if (!b.mine || !(b.mine.score > 0)) foot = b.phase === 'live' ? 'Play to get on the board.' : 'You didn’t place this time.';
+    else if (me > rows) foot = `You: <b>#${me}</b> &middot; ${fmt(b.mine.score)}`;
+    else if (!me) foot = `You: ${fmt(b.mine.score)} &middot; not in the top 50 yet`;
+    else foot = '';
+    return `<div class="board">
+      <div class="board-head">
+        <span class="board-title">${esc(b.title || 'Leaderboard')}</span>
+        <span class="board-when">${esc(seasonName(b.season))}${b.phase === 'claiming' ? ' &middot; final' : ''}</span>
+      </div>
+      ${list ? `<ol class="board-list">${list}</ol>` : '<p class="board-empty">No scores yet. Be the first.</p>'}
+      ${foot ? `<p class="board-me">${foot}</p>` : ''}
+    </div>`;
+  }
+
+  // The sign-in / name buttons inside boards.
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-board]');
+    if (!b || !window.AlloyAccount) return;
+    if (b.dataset.board === 'signin') window.AlloyAccount.signIn();
+    else window.AlloyAccount.chooseName();
+  });
+
   // Ignore spaces, hyphens and case, so "orbitdash", "orbit-dash" and
   // "Orbit Dash" all find the same game.
   const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -124,6 +168,7 @@ const Alloy = (() => {
       <nav class="header-nav">
         <a class="header-link" href="/">Home</a>
         <a class="header-link" href="/all/">All games</a>
+        <a class="header-link" href="/leaderboards/">Leaderboards</a>
       </nav>
       <div class="acct" id="acct"></div>`;
 
@@ -190,7 +235,8 @@ const Alloy = (() => {
     f.className = 'site-footer';
     f.innerHTML = `${LOGO}<span>&copy; ${new Date().getFullYear()} ${esc(state.site.name || 'Alloy Studios')}</span>
       <span>&middot;</span><a href="/">Home</a>
-      <span>&middot;</span><a href="/all/">All games</a>`;
+      <span>&middot;</span><a href="/all/">All games</a>
+      <span>&middot;</span><a href="/leaderboards/">Leaderboards</a>`;
     document.body.appendChild(f);
   }
 
@@ -277,5 +323,5 @@ const Alloy = (() => {
     cursorLight();
   }
 
-  return { boot, cardHTML, artHTML, artStyle, esc, initials, search, get state() { return state; } };
+  return { boot, cardHTML, artHTML, artStyle, esc, initials, search, boardHTML, seasonName, fmt, get state() { return state; } };
 })();

@@ -1,6 +1,12 @@
 {
   "posts": [
     {
+      "date": "2026-11-30",
+      "title": "Leaderboards are here",
+      "body": "Alloy Studios now has leaderboards. Thirteen games have one so far, each with a monthly board that starts fresh on the 1st and an all-time board that never resets. Arcade games rank your best single run, and idle and sim games rank how much you get done: the most prestiges, bounties, dredges or customers served. See them all on the new Leaderboards page, or under each game. Sign in and choose a player name to get on them. More games are joining soon.",
+      "game": null
+    },
+    {
       "date": "2026-11-28",
       "title": "Starsong: steadier music on slower computers",
       "body": "Thanks to a player who emailed us about Starsong's music cutting out. On slower computers the beat could stutter, bunch up or arrive late, and taps that were really on time could be judged as misses. The music is now scheduled ahead so it stays steady even when the game slows down, and every tap is judged at the exact moment you pressed. It also keeps an even beat if you switch to another tab. If you spot a bug in any of our games, email alloy-studios@googlegroups.com.",

@@ -32,9 +32,15 @@ const REGISTRY = {
   "symbiosis": require("./symbiosis"),
 };
 
+// Leaderboard metrics the site adds to a game on top of its own validator's.
+// They live in boards.js, which the site owns, so re-importing a game's
+// validator never drops them.
+const BOARDS = require("./boards");
+
 function validatorFor(gameId) {
   const v = REGISTRY[gameId] || generic;
-  return { maxBytes: 32 * 1024, events: {}, generic: v === generic, ...v };
+  const out = { maxBytes: 32 * 1024, events: {}, generic: v === generic, ...v };
+  return { ...out, events: { ...(BOARDS[gameId] || {}), ...out.events } };
 }
 
 module.exports = { validatorFor, Reject };

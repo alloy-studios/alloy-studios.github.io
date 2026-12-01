@@ -218,8 +218,37 @@
       .catch(function () { defs = []; return defs; });
   }
 
-  function events(gameId) {
+  /* "repeat": "monthly" is one entry that runs every calendar month (UTC) as
+     "<id>-YYYY-MM", plus last month's copy for its final board. Must match
+     expandMonthly in firebase/functions/index.js, or games report to an id
+     the server has never heard of. */
+  function expandMonthly(e, now) {
+    if (!e || e.repeat !== "monthly") return [e];
+    var from = Date.parse(e.startsAt), until = Date.parse(e.endsAt);
+    if (!isFinite(from) || !isFinite(until)) return [];
+    var d = new Date(now), out = [];
+    [1, 0].forEach(function (back) {
+      var start = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back, 1);
+      var end = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - back + 1, 1);
+      if (end <= from || start >= until) return;
+      var season = new Date(start).toISOString().slice(0, 7);
+      out.push(Object.assign({}, e, { id: e.id + "-" + season, season: season,
+        startsAt: new Date(Math.max(start, from)).toISOString(), endsAt: new Date(Math.min(end, until)).toISOString() }));
+    });
+    return out;
+  }
+
+  /** Every event in the file, expanded for right now. */
+  function eventList() {
     return eventDefs().then(function (all) {
+      var now = Date.now(), out = [];
+      all.forEach(function (e) { out.push.apply(out, expandMonthly(e, now)); });
+      return out;
+    });
+  }
+
+  function events(gameId) {
+    return eventList().then(function (all) {
       var now = Date.now();   // display only — the server enforces windows on its own clock
       var list = all.filter(function (e) { return !gameId || e.gameId === gameId; }).map(function (e) {
         var s = Date.parse(e.startsAt), en = Date.parse(e.endsAt);
@@ -266,6 +295,23 @@
       return { error: (e && (e.code || e.message)) || "failed" };
     }).then(function (res) {
       waiters.forEach(function (w) { w(res); });
+    });
+  }
+
+  /* Public leaderboards, guests included: { boards: [{ id, gameId, type,
+     title, season, phase, top: [{name, score}], mine? }] } or null. Asks the
+     server only when events.json has a board to show, so a game without one
+     costs nothing. */
+  function boards(gameId) {
+    return eventList().then(function (all) {
+      var any = all.some(function (e) {
+        return (e.type === "leaderboard" || e.type === "race") && (!gameId || e.gameId === gameId);
+      });
+      if (!any) return { boards: [] };
+      return load().then(function () { return fb.call("alloyBoards", gameId ? { gameId: gameId } : {}); });
+    }).catch(function (e) {
+      console.warn("[alloy] boards failed:", e && (e.code || e.message));
+      return null;
     });
   }
 
@@ -467,6 +513,8 @@
       return function () { listeners = listeners.filter(function (x) { return x !== fn; }); };
     },
     signIn: function () { openModal("signin"); },
+    /** Opens the player-name dialog (leaderboards only show named players). */
+    chooseName: function () { if (user) openModal("name"); },
     /** {data, rewards, verified} for this game, or null for guests / no cloud save yet. */
     load: loadSave,
     /** Throttled to one call per 20s per game; pass {now:true} at checkpoints. Resolves {ok, data} with server-corrected data. */
@@ -478,6 +526,8 @@
     /** Submit a run's score to a leaderboard event (best-of). Batched every 10s. */
     score: function (eventId, value) { return queueEvent(eventId, "score", value); },
     claim: claim,
+    /** Public leaderboards for one game, or every game. See boards() above. */
+    boards: boards,
     _mount: mount
   };
 
