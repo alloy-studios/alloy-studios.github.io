@@ -658,6 +658,9 @@ button.see-all:hover { border-color: rgba(var(--accent-rgb), .45); }
   color: #04150f; background: var(--new); box-shadow: 0 4px 14px -4px rgba(var(--new-rgb), .9);
 }
 .card .badge.upd { color: #031621; background: var(--upd); box-shadow: 0 4px 14px -4px rgba(60, 200, 255, .9); }
+/* games flagged in games.json: "bugged" is red, "being replaced" is plain chrome */
+.card .badge.bug { color: #fff; background: #ff3b4f; box-shadow: 0 4px 14px -4px rgba(255, 59, 79, .9); }
+.card .badge.old { color: #17171a; background: var(--chrome-btn); box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .9); }
 .card .art::after {
   content: ""; position: absolute; inset: 0; background: rgba(8,8,9,0); transition: background .3s;
 }
@@ -790,6 +793,19 @@ button.see-all:hover { border-color: rgba(var(--accent-rgb), .45); }
 
 .stage:fullscreen { height: 100dvh; }
 .stage:-webkit-full-screen { height: 100dvh; }
+
+/* the warning bar between the toolbar and a flagged game */
+.game-note {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 40px; padding: 8px 18px;
+  background: rgba(255, 59, 79, .12); border-bottom: 1px solid rgba(255, 59, 79, .35);
+}
+.game-note p { margin: 0; font-size: 13.5px; line-height: 1.4; color: var(--text-dim); }
+.game-note b { color: var(--text); }
+.game-note .dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; background: #ff3b4f; box-shadow: 0 0 10px rgba(255, 59, 79, .8); }
+.game-note.old { background: rgba(255, 255, 255, .04); border-bottom-color: var(--line); }
+.game-note.old .dot { background: #c9c7c2; box-shadow: none; }
+.game-note + .stage { height: calc(100dvh - var(--header-h) - 54px - 40px); }
 
 .loader {
   position: absolute; inset: 0;

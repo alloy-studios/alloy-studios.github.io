@@ -44,6 +44,7 @@ Alloy.boot(({ games, site }) => {
   if (game.thumb) meta('og:image', new URL(game.thumb, location.origin).href, true);
 
   const others = games.filter(g => g.id !== game.id).slice(0, 12);
+  const st = Alloy.statusOf(game);
 
   main.innerHTML = `
     <div class="toolbar">
@@ -55,6 +56,8 @@ Alloy.boot(({ games, site }) => {
       <button class="icon-btn" id="fs" title="Fullscreen" aria-label="Fullscreen">
         <svg viewBox="0 0 24 24">${ICONS.full}</svg></button>
     </div>
+    ${st ? `<div class="game-note ${st.cls}"><span class="dot"></span>
+      <p><b>${Alloy.esc(game.title)}</b> ${st.note}</p></div>` : ''}
 
     <div class="stage${game.aspect ? ' ratio' : ''}" id="stage"
          ${game.aspect ? `style="--ratio:${Alloy.esc(game.aspect)}"` : ''}>

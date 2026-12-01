@@ -68,9 +68,11 @@ Alloy.boot(async ({ games, site }) => {
   const added = g => Date.parse(g.added || '') || 0;
   const newest = [...games].sort((a, b) => added(b) - added(a));
 
-  // The featured game is the one marked "featured", else the most recently added.
-  const spotlight = games.find(g => g.featured) || newest[0];
-  const updated = games.filter(g => g !== spotlight)
+  // The featured game is the one marked "featured", else the most recently
+  // added. Games flagged bugged or being replaced are never put up front.
+  const ok = g => !Alloy.statusOf(g);
+  const spotlight = games.find(g => g.featured) || newest.find(ok) || newest[0];
+  const updated = games.filter(g => g !== spotlight && ok(g))
     .sort((a, b) => Alloy.revTime(b) - Alloy.revTime(a)).slice(0, 4);
   const isNew = spotlight && Alloy.badgeOf(spotlight) === 'new';
 

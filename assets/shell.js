@@ -83,12 +83,22 @@ const Alloy = (() => {
     return '';
   }
 
+  /* A "status" in games.json warns players everywhere the game shows up:
+     its card sticker (in place of New / Updated) and a note on its page. */
+  const STATUS = {
+    bugged:    { cls: 'bug', label: 'Bugged', note: 'has known bugs that we are fixing. It may not play properly until then.' },
+    replacing: { cls: 'old', label: 'Being replaced', note: 'is being replaced. You can keep playing it until its replacement is out.' }
+  };
+  const statusOf = g => STATUS[g && g.status] || null;
+
   const PLAY = '<span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>';
 
   function cardHTML(game) {
-    const badge = badgeOf(game);
+    const st = statusOf(game), badge = badgeOf(game);
+    const tag = st ? `<span class="badge ${st.cls}">${st.label}</span>`
+      : badge ? `<span class="badge ${badge}">${badge === 'new' ? 'New' : 'Updated'}</span>` : '';
     return `<a class="card" href="/${esc(game.id)}/">
-      ${artHTML(game, (badge ? `<span class="badge ${badge}">${badge === 'new' ? 'New' : 'Updated'}</span>` : '') + PLAY)}
+      ${artHTML(game, tag + PLAY)}
       <div class="meta">
         <h3>${esc(game.title)}</h3>
         <p>${esc(game.tagline || (game.tags || []).join(', '))}</p>
@@ -343,5 +353,5 @@ const Alloy = (() => {
     cursorLight();
   }
 
-  return { boot, cardHTML, artHTML, artStyle, esc, initials, search, boardHTML, seasonName, fmt, revTime, badgeOf, PLAY, get state() { return state; } };
+  return { boot, cardHTML, artHTML, artStyle, esc, initials, search, boardHTML, seasonName, fmt, revTime, badgeOf, statusOf, PLAY, get state() { return state; } };
 })();
