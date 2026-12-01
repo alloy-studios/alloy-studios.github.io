@@ -1165,7 +1165,7 @@ function hurt(m,d,id,fxx,fyy,knock){
   S.hitstop=Math.max(S.hitstop,Math.min(.05,d/2400));
   if(m.hp<=0)kill(m,id);
 }
-function kill(m,id){
+function kill(m,id){ /*ALLOY-BOARDS*/ if (window.AlloyBoards) AlloyBoards.report('kills', 1); 
   const e=EL[id]||EL.fire;
   burst(m.x,m.y,amb(22),e.c,270,8,"core",{drag:.88});
   burst(m.x,m.y,amb(9),"#241818",90,16,"puff",{add:false,drag:.93,grow:26});
@@ -2704,6 +2704,34 @@ function frame(now){
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+</script>
+<script>
+/* ALLOY-BOARDS - added by the Alloy Studios site (tools/patch-boards.ps1), not
+   part of the game's own source. Sends this game's leaderboard metrics to every
+   live Alloy leaderboard that counts them. Does nothing when signed out or when
+   the game is opened anywhere but the site. */
+window.AlloyBoards = (function () {
+  var GAME = "elementalis", AA = null, live = [], at = 0;
+  try { AA = window.parent !== window ? window.parent.AlloyAccount || null : null; } catch (e) {}
+  function refresh() {                       // at most every 5 minutes: a new month brings new boards
+    if (!AA || Date.now() - at < 300000) return;
+    at = Date.now();
+    AA.events(GAME).then(function (l) { live = (l || []).filter(function (e) { return e.live; }); }, function () {});
+  }
+  refresh();
+  return {
+    report: function (metric, n) {
+      try {
+        if (!AA || !AA.user() || !(n > 0)) return;
+        live.forEach(function (e) {
+          if (e.metric !== metric) return;
+          if (e.type === "leaderboard") AA.score(e.id, n); else AA.progress(e.id, n);
+        });
+        refresh();
+      } catch (e) {}
+    }
+  };
+})();
 </script>
 </body>
 </html>

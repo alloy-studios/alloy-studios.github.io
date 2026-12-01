@@ -1676,7 +1676,7 @@ function endGame(){
   for (const x of RANKS) if (S.score >= x[0]) r = x;
   ui.rank.textContent = r[1];
   ui.verdict.textContent = r[2];
-  ui.final.textContent = S.score;
+  ui.final.textContent = S.score; /*ALLOY-BOARDS*/ if (window.AlloyBoards) AlloyBoards.report('score', S.score); 
   const acc = S.shots ? Math.round(S.hits/S.shots*100) : 0;
   ui.stats.innerHTML = [
     ['Humans defiled', S.hits],
@@ -1721,6 +1721,34 @@ if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') wind
             poops:poops.length, buns:buns.length, decals:decals.length,
             people:people.length, foods:foods.length, W, H}),
 };
+</script>
+<script>
+/* ALLOY-BOARDS - added by the Alloy Studios site (tools/patch-boards.ps1), not
+   part of the game's own source. Sends this game's leaderboard metrics to every
+   live Alloy leaderboard that counts them. Does nothing when signed out or when
+   the game is opened anywhere but the site. */
+window.AlloyBoards = (function () {
+  var GAME = "ratswithwings", AA = null, live = [], at = 0;
+  try { AA = window.parent !== window ? window.parent.AlloyAccount || null : null; } catch (e) {}
+  function refresh() {                       // at most every 5 minutes: a new month brings new boards
+    if (!AA || Date.now() - at < 300000) return;
+    at = Date.now();
+    AA.events(GAME).then(function (l) { live = (l || []).filter(function (e) { return e.live; }); }, function () {});
+  }
+  refresh();
+  return {
+    report: function (metric, n) {
+      try {
+        if (!AA || !AA.user() || !(n > 0)) return;
+        live.forEach(function (e) {
+          if (e.metric !== metric) return;
+          if (e.type === "leaderboard") AA.score(e.id, n); else AA.progress(e.id, n);
+        });
+        refresh();
+      } catch (e) {}
+    }
+  };
+})();
 </script>
 </body>
 </html>

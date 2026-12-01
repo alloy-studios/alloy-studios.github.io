@@ -229,6 +229,14 @@ its `startsAt` and `endsAt`, with the month added to its id
 `/leaderboards/` and under the game; both read them through
 `AA.boards(gameId)`, which works for guests too.
 
+A race whose metric is `save:<field>` (`save:kills`, `save:stats.wins`) needs
+no game code: the server adds what it saw a player gain in that save field
+between two accepted saves. Use only fields your validator rate-limits. An
+all-time board's `seed` names the save field it starts from for players who
+had an account before leaderboards existed. The site owner manages all of
+this with `tools/boards.ps1`; games with no Alloy code get their reporting
+from `tools/patch-boards.ps1`.
+
 In the game: on load, `AA.events(id)` and keep the `live` ones. When the
 metric happens, call `AA.progress(eventId, n)` (or `AA.score` for
 leaderboards) — batching is handled for you. Show progress from

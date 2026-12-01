@@ -154,6 +154,8 @@ function normaliseEvent(e) {
     metric: String(e.metric || ""),
     title: String(e.title || "").slice(0, 80),
     season: e.season || null,
+    format: e.format === "e" ? "e" : null,   // "e": the score is a power of ten (Starsong's Light)
+    seed: typeof e.seed === "string" ? e.seed : null,   // save field an all-time board starts from (seedAllTime)
     start,
     end,
     claimUntil: end + (Number(e.claimDays) || 7) * 864e5,
@@ -236,9 +238,57 @@ exports.alloySession = onCall(CALL, async (req) => {
     }
   }
 
+  try { if (await seedAllTime(uid, p, now)) update.boardsSeeded = SEED_VERSION; }
+  catch (e) { console.warn("all-time seeding failed:", e.message); }
+
   await ref.set(update, { merge: true });
   return { uid, name: p.name || null, serverTime: now };
 });
+
+/**
+ * All-time boards include what players did before leaderboards existed. The
+ * first visit after a board is added fills that player's all-time boards from
+ * their stored saves: each board's "seed" field (prestiges, best, stats.wins).
+ * Only accounts made before BOARDS_SINCE are seeded: their first save predates
+ * any reason to forge one, and every save since was witnessed. Only fields the
+ * game's validator rate-limits are used as seeds (tools/boards.ps1). Seeding
+ * never lowers anything, so running it again is harmless.
+ * Bump SEED_VERSION whenever tools/boards.ps1 gains a board with a seed.
+ */
+const BOARDS_SINCE = Date.parse("2026-12-01T00:00:00Z");
+const SEED_VERSION = 1;
+
+/** Returns true once this player is done (seeded, or nothing to seed). */
+async function seedAllTime(uid, p, now) {
+  if ((p.boardsSeeded || 0) >= SEED_VERSION) return false;
+  if (!p.name) return false;                              // boards show names: wait until they pick one
+  const created = ms(p.createdAt);
+  if (!created || created >= BOARDS_SINCE) return true;
+  const boards = (await loadEvents())
+    .filter((e) => e.seed && !e.season && BOARD_TYPES.includes(e.type) && phase(e, now) === "live");
+  if (!boards.length) return true;
+
+  const saves = {};
+  (await playerRef(uid).collection("saves").get()).forEach((d) => { saves[d.id] = d.data().data; });
+  const todo = boards
+    .map((ev) => ({ ev, value: Number(fieldOf(saves[ev.gameId], ev.seed)) }))
+    .filter((t) => Number.isFinite(t.value) && t.value >= 1);
+  if (!todo.length) return true;
+
+  await db.runTransaction(async (tx) => {
+    const mineRefs = todo.map((t) => playerRef(uid).collection("events").doc(t.ev.id));
+    const stateRefs = todo.map((t) => db.collection("eventstate").doc(t.ev.id));
+    const snaps = await tx.getAll(...mineRefs, ...stateRefs);
+    todo.forEach((t, i) => {
+      const mine = snaps[i].exists ? snaps[i].data() : {};
+      const key = t.ev.type === "race" ? "progress" : "best";
+      const value = Math.max(mine[key] || 0, t.ev.type === "race" ? t.value : Math.floor(t.value));
+      tx.set(mineRefs[i], { [key]: value }, { merge: true });
+      putOnBoard(tx, stateRefs[i], snaps[todo.length + i], uid, p.name, Math.floor(value));
+    });
+  });
+  return true;
+}
 
 /** Public player name: 3-16 letters, digits or _, unique, never a real name. */
 exports.alloySetName = onCall(CALL, async (req) => {
@@ -300,7 +350,7 @@ exports.alloySave = onCall(CALL, async (req) => {
   const ref = playerRef(uid).collection("saves").doc(gameId);
   const now = Date.now();
 
-  return db.runTransaction(async (tx) => {
+  const result = await db.runTransaction(async (tx) => {
     const [s, p] = await Promise.all([tx.get(ref), tx.get(playerRef(uid))]);
     const prev = s.exists ? s.data() : null;
     const last = prev ? ms(prev.updatedAt) : 0;
@@ -330,9 +380,52 @@ exports.alloySave = onCall(CALL, async (req) => {
 
     const rev = ((prev && prev.rev) || 0) + 1;
     tx.set(ref, { data: clean, rev, verified: !v.generic, updatedAt: Timestamp.fromMillis(now) });
-    return { ok: true, data: clean, rev };
+    return { ok: true, data: clean, rev, before: witnessed ? witnessed.data : null };
   });
+
+  const { before, ...reply } = result;
+  if (before && !v.generic) {
+    // A board must never cost a player their save, so its failure is only logged.
+    try { await feedSaveRaces(uid, gameId, before, reply.data, now); }
+    catch (e) { console.warn("save races failed:", gameId, e.message); }
+  }
+  return reply;
 });
+
+/**
+ * Races on a save field ("metric": "save:stats.wins") count what the server saw
+ * a player gain between two accepted saves. The validator has already
+ * rate-limited that gain, and only a witnessed save counts: a first save (or
+ * one copied from a legacy system) is progress the server never saw being made,
+ * so it adds nothing. Falls (a spend, a New Game) are ignored, not subtracted.
+ * Games never submit these; alloyProgress refuses them (no such validator metric).
+ */
+const fieldOf = (obj, path) => path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);
+
+async function feedSaveRaces(uid, gameId, before, after, now) {
+  const gains = (await loadEvents())
+    .filter((e) => e.gameId === gameId && e.type === "race" && e.metric.startsWith("save:") && phase(e, now) === "live")
+    .map((ev) => {
+      const path = ev.metric.slice(5);
+      const a = Number(fieldOf(before, path)), b = Number(fieldOf(after, path));
+      return { ev, gain: Number.isFinite(a) && Number.isFinite(b) ? b - a : 0 };
+    })
+    .filter((g) => g.gain > 0);
+  if (!gains.length) return;
+
+  await db.runTransaction(async (tx) => {
+    const mineRefs = gains.map((g) => playerRef(uid).collection("events").doc(g.ev.id));
+    const stateRefs = gains.map((g) => db.collection("eventstate").doc(g.ev.id));
+    const snaps = await tx.getAll(playerRef(uid), ...mineRefs, ...stateRefs);
+    const p = snaps[0], mines = snaps.slice(1, 1 + gains.length), states = snaps.slice(1 + gains.length);
+    const name = p.exists && p.data().name;
+    gains.forEach((g, i) => {
+      const progress = ((mines[i].exists && mines[i].data().progress) || 0) + g.gain;
+      tx.set(mineRefs[i], { progress, lastAt: Timestamp.fromMillis(now) }, { merge: true });
+      if (name) putOnBoard(tx, stateRefs[i], states[i], uid, name, Math.floor(progress));
+    });
+  });
+}
 
 // ----------------------------------------------------------------- events ---
 
@@ -401,7 +494,7 @@ exports.alloyBoards = onCall(CALL, async (req) => {
     boards: list.map((e) => {
       const top = boardCache.get(e.id).top;
       const board = {
-        id: e.id, gameId: e.gameId, type: e.type, metric: e.metric, title: e.title, season: e.season,
+        id: e.id, gameId: e.gameId, type: e.type, metric: e.metric, title: e.title, season: e.season, format: e.format,
         phase: phase(e, now), endsAt: e.end,
         top: top.slice(0, 25).map((r) => ({ name: r.name, score: r.score })),
       };

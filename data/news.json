@@ -2,6 +2,12 @@
   "posts": [
     {
       "date": "2026-11-30",
+      "title": "Leaderboards for 22 games, and your old progress counts",
+      "body": "Nine more games have joined the leaderboards: Starsong, Project Hero, Meridian, Umbra, Rats With Wings, Aura Fighters, Grand Line, Elementalis and Sole & Co. Games that track more than one thing now have more than one board, like Starsong's Light and Supernovas, Project Hero's enemies, levels and coins, or Umbra's wins and ultimates. All-time boards now count what you did before leaderboards existed, too: if you had an Alloy account before December, your saved progress is added the next time you open the site signed in. A few boards start fresh because the games never recorded those stats, like Neon Survivor Legends' bosses in one run.",
+      "game": null
+    },
+    {
+      "date": "2026-11-30",
       "title": "Leaderboards are here",
       "body": "Alloy Studios now has leaderboards. Thirteen games have one so far, each with a monthly board that starts fresh on the 1st and an all-time board that never resets. Arcade games rank your best single run, and idle and sim games rank how much you get done: the most prestiges, bounties, dredges or customers served. See them all on the new Leaderboards page, or under each game. Sign in and choose a player name to get on them. More games are joining soon.",
       "game": null

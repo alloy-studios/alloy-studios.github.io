@@ -1199,7 +1199,7 @@ function killFoe(e,ang){
   decal(e.x,e.y,e.boss?60:26,'blood',C.vermil2,e.boss?18:10);
   gainXP(Math.round(e.xp)); gainBeli(Math.round(e.beli));
   reward(Math.round(e.xp),Math.round(e.beli));
-  PL.kills++;
+  PL.kills++; /*ALLOY-BOARDS*/ if (window.AlloyBoards) AlloyBoards.report('kills', 1); 
   const o=objCur();
   if(o.t==='kill'&&e.type===o.foe&&e.isle===ISLES[o.isle]&&!e.boss){
     PL.objN++; if(PL.objN>=o.n) objAdvance();
@@ -3207,6 +3207,34 @@ window.__t={
     x:Math.round(PL.x),y:Math.round(PL.y),boat:PL.boat,fruit:PL.fruit,
     foes:foes.length,fx:fx.length,parts:parts.length,decals:decals.length,T:+T.toFixed(2)})
 };
+</script>
+<script>
+/* ALLOY-BOARDS - added by the Alloy Studios site (tools/patch-boards.ps1), not
+   part of the game's own source. Sends this game's leaderboard metrics to every
+   live Alloy leaderboard that counts them. Does nothing when signed out or when
+   the game is opened anywhere but the site. */
+window.AlloyBoards = (function () {
+  var GAME = "grand-line", AA = null, live = [], at = 0;
+  try { AA = window.parent !== window ? window.parent.AlloyAccount || null : null; } catch (e) {}
+  function refresh() {                       // at most every 5 minutes: a new month brings new boards
+    if (!AA || Date.now() - at < 300000) return;
+    at = Date.now();
+    AA.events(GAME).then(function (l) { live = (l || []).filter(function (e) { return e.live; }); }, function () {});
+  }
+  refresh();
+  return {
+    report: function (metric, n) {
+      try {
+        if (!AA || !AA.user() || !(n > 0)) return;
+        live.forEach(function (e) {
+          if (e.metric !== metric) return;
+          if (e.type === "leaderboard") AA.score(e.id, n); else AA.progress(e.id, n);
+        });
+        refresh();
+      } catch (e) {}
+    }
+  };
+})();
 </script>
 </body>
 </html>

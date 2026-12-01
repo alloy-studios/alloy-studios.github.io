@@ -93,16 +93,18 @@ const Alloy = (() => {
      the player's own row is lit using mine.rank. */
   function boardHTML(b, rows = 10) {
     const me = b.mine && b.mine.rank;
+    // "e": the score is a power of ten (Starsong's Light climbs by orders of magnitude)
+    const show = v => (b.format === 'e' ? '×10^' : '') + fmt(v);
     const list = b.top.slice(0, rows).map((r, i) => `
       <li class="${i + 1 === me ? 'me' : ''}"><span class="rk">${i + 1}</span>
-        <span class="nm">${esc(r.name)}</span><span class="sc">${fmt(r.score)}</span></li>`).join('');
+        <span class="nm">${esc(r.name)}</span><span class="sc">${show(r.score)}</span></li>`).join('');
     let foot;
     const user = window.AlloyAccount && window.AlloyAccount.user();
     if (!user) foot = `<button type="button" class="board-cta" data-board="signin">Sign in</button> to get on the board.`;
     else if (!user.name) foot = `<button type="button" class="board-cta" data-board="name">Choose a player name</button> to get on the board.`;
     else if (!b.mine || !(b.mine.score > 0)) foot = b.phase === 'live' ? 'Play to get on the board.' : 'You didn’t place this time.';
-    else if (me > rows) foot = `You: <b>#${me}</b> &middot; ${fmt(b.mine.score)}`;
-    else if (!me) foot = `You: ${fmt(b.mine.score)} &middot; not in the top 50 yet`;
+    else if (me > rows) foot = `You: <b>#${me}</b> &middot; ${show(b.mine.score)}`;
+    else if (!me) foot = `You: ${show(b.mine.score)} &middot; not in the top 50 yet`;
     else foot = '';
     return `<div class="board">
       <div class="board-head">

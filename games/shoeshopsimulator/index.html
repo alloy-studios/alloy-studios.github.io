@@ -1148,7 +1148,7 @@ function endDay(){
   overlay('<h2>Day '+S.day+' <i>closed</i></h2>'+lines,[["Next Morning →",function(){closeOverlay();newDay();}]]);
 }
 function newDay(){
-  S.day++; S.soldToday=0; S.earnedToday=0; S.spentToday=0;
+  S.day++; /*ALLOY-BOARDS*/ if (window.AlloyBoards) AlloyBoards.report('days', 1);  S.soldToday=0; S.earnedToday=0; S.spentToday=0;
   S.jobs=3+(S.ups.bench?2:0);
   rollTrend(); stockMarket();
   say('<b>Day '+S.day+'</b> — heat: '+CATNAME[S.trend.cat]+' &amp; "'+S.trend.cwName+'".');
@@ -1308,6 +1308,34 @@ window.__t={
   open:openShop, closeOv:closeOverlay,
   get:function(){ return {day:S.day,cash:S.cash,inv:S.inv.length,cust:S.cust&&S.cust.name,offer:S.cust&&S.cust.offer,tab:S.tab,open:S.open}; }
 };
+</script>
+<script>
+/* ALLOY-BOARDS - added by the Alloy Studios site (tools/patch-boards.ps1), not
+   part of the game's own source. Sends this game's leaderboard metrics to every
+   live Alloy leaderboard that counts them. Does nothing when signed out or when
+   the game is opened anywhere but the site. */
+window.AlloyBoards = (function () {
+  var GAME = "shoeshopsimulator", AA = null, live = [], at = 0;
+  try { AA = window.parent !== window ? window.parent.AlloyAccount || null : null; } catch (e) {}
+  function refresh() {                       // at most every 5 minutes: a new month brings new boards
+    if (!AA || Date.now() - at < 300000) return;
+    at = Date.now();
+    AA.events(GAME).then(function (l) { live = (l || []).filter(function (e) { return e.live; }); }, function () {});
+  }
+  refresh();
+  return {
+    report: function (metric, n) {
+      try {
+        if (!AA || !AA.user() || !(n > 0)) return;
+        live.forEach(function (e) {
+          if (e.metric !== metric) return;
+          if (e.type === "leaderboard") AA.score(e.id, n); else AA.progress(e.id, n);
+        });
+        refresh();
+      } catch (e) {}
+    }
+  };
+})();
 </script>
 </body>
 </html>
