@@ -4,23 +4,23 @@
    Change it here and the whole portal changes at once.
 
    Look: Alloy Games - a game portal in liquid chrome. Chrome silver comes
-   from the logo; the energy comes from electric violet glows on a cool
-   near-black, so the games' own thumbnails are the brightest thing on screen.
+   from the logo; the energy comes from molten orange glows on gunmetal
+   graphite, so the games' own thumbnails are the brightest thing on screen.
    =========================================================== */
 
 :root {
-  --bg:            #0c0c11;
-  --bg-elev:       #15151d;
-  --bg-elev-2:     #1e1e29;
-  --line:          #2b2b3a;
-  --line-soft:     #20202c;
-  --text:          #f4f4fb;
-  --text-dim:      #a7a7c0;
-  --text-faint:    #6f6f88;
+  --bg:            #0e0f11;
+  --bg-elev:       #17181b;
+  --bg-elev-2:     #202226;
+  --line:          #2f3136;
+  --line-soft:     #232529;
+  --text:          #f6f5f3;
+  --text-dim:      #b2b1ad;
+  --text-faint:    #78777b;
 
-  --accent:        #8b6cff;              /* electric violet */
-  --accent-rgb:    139, 108, 255;
-  --accent-2:      #c2b4ff;              /* light violet, for links */
+  --accent:        #ff6a1a;              /* molten orange */
+  --accent-rgb:    255, 106, 26;
+  --accent-2:      #ffb066;              /* hot amber, for links */
   --new:           #2ee6a6;              /* "new" badges */
   --new-rgb:       46, 230, 166;
   --upd:           #3cc8ff;              /* "updated" badges */
@@ -29,7 +29,7 @@
   --chrome: linear-gradient(180deg, #fffefc 0%, #e6e2dc 38%, #8e8983 52%, #d3cec7 66%, #f7f5f1 100%);
   --chrome-soft: linear-gradient(180deg, #ffffff 0%, #d9d4ce 62%, #a39d96 100%);
   --chrome-btn: linear-gradient(180deg, #fbf9f6 0%, #dfdbd5 46%, #c1bcb5 54%, #ebe8e3 100%);
-  --panel: linear-gradient(180deg, #1b1b25 0%, #14141c 100%);
+  --panel: linear-gradient(180deg, #1d1e22 0%, #151619 100%);
   --hairline: linear-gradient(90deg, transparent, rgba(255,255,255,.28) 30%, rgba(var(--accent-rgb),.55) 50%, rgba(255,255,255,.28) 70%, transparent);
   /* Brushed-metal grain, drawn by the browser: no image to download */
   --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -96,7 +96,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0 18px;
   background:
     var(--grain),
-    linear-gradient(180deg, rgba(24, 24, 34, .94), rgba(14, 14, 20, .92));
+    linear-gradient(180deg, rgba(25, 26, 29, .94), rgba(14, 15, 17, .92));
   background-size: 320px 320px, auto;
   backdrop-filter: blur(14px);
   position: sticky;
@@ -154,7 +154,7 @@ a { color: inherit; text-decoration: none; }
   padding: 0 40px 0 38px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #0a0a0f;
+  background: #0a0a0b;
   box-shadow: inset 0 1px 3px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.04);
   color: var(--text);
   font: inherit;
@@ -274,8 +274,8 @@ main { flex: 1 1 auto; }
 .feature::before {                        /* keeps the words readable on any thumbnail */
   content: ""; position: absolute; inset: 0; z-index: -1;
   background:
-    linear-gradient(0deg, rgba(9,9,14,.97) 6%, rgba(9,9,14,.6) 42%, rgba(9,9,14,0) 72%),
-    linear-gradient(90deg, rgba(9,9,14,.75), transparent 62%);
+    linear-gradient(0deg, rgba(10,10,11,.97) 6%, rgba(10,10,11,.6) 42%, rgba(10,10,11,0) 72%),
+    linear-gradient(90deg, rgba(10,10,11,.75), transparent 62%);
 }
 .feature .body { padding: 30px 32px; max-width: 580px; }
 .eyebrow {
@@ -290,11 +290,11 @@ main { flex: 1 1 auto; }
   margin: 0 0 8px; font-family: var(--display); font-size: 42px; font-weight: 700;
   letter-spacing: -.03em; line-height: 1.04; text-shadow: 0 4px 24px rgba(0,0,0,.6);
 }
-.feature p { margin: 0 0 20px; color: #cfcfe3; font-size: 15.5px; line-height: 1.55; }
+.feature p { margin: 0 0 20px; color: #d8d7d3; font-size: 15.5px; line-height: 1.55; }
 
 /* the one loud button: play */
 .btn.play-btn {
-  background: linear-gradient(180deg, #a993ff, #7350ff); color: #fff; font-weight: 750;
+  background: linear-gradient(180deg, #ffa244, #ff5a12); color: #fff; font-weight: 750;
   border-color: rgba(255,255,255,.28);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 12px 28px -10px rgba(var(--accent-rgb), .95);
 }
@@ -335,7 +335,7 @@ main { flex: 1 1 auto; }
 }
 .lb-banner .trophy {
   width: 58px; height: 58px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 16px;
-  background: linear-gradient(180deg, #a993ff, #6a46ff); box-shadow: 0 12px 28px -10px rgba(var(--accent-rgb), .95);
+  background: linear-gradient(180deg, #ffa244, #f04e0c); box-shadow: 0 12px 28px -10px rgba(var(--accent-rgb), .95);
 }
 .lb-banner .trophy svg { width: 28px; height: 28px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .lb-banner h2 { margin: 0 0 4px; font-family: var(--display); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
@@ -450,7 +450,7 @@ main { flex: 1 1 auto; }
 }
 .acct-body input {
   height: 40px; padding: 0 12px; border-radius: 9px;
-  border: 1px solid var(--line); background: #0a0a0f; color: var(--text);
+  border: 1px solid var(--line); background: #0a0a0b; color: var(--text);
   box-shadow: inset 0 1px 3px rgba(0,0,0,.6);
   font: inherit; font-size: 14.5px; outline: none;
 }
@@ -627,7 +627,7 @@ button.see-all:hover { border-color: rgba(var(--accent-rgb), .45); }
 /* a soft light that follows the cursor across the metal (position set by shell.js) */
 .card::after, .hero::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(205, 195, 255, .12), transparent 65%);
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgba(255, 210, 170, .10), transparent 65%);
   opacity: 0; transition: opacity .3s;
 }
 .card:hover::after, .hero:hover::after { opacity: 1; }
@@ -659,14 +659,14 @@ button.see-all:hover { border-color: rgba(var(--accent-rgb), .45); }
 }
 .card .badge.upd { color: #031621; background: var(--upd); box-shadow: 0 4px 14px -4px rgba(60, 200, 255, .9); }
 .card .art::after {
-  content: ""; position: absolute; inset: 0; background: rgba(8,8,14,0); transition: background .3s;
+  content: ""; position: absolute; inset: 0; background: rgba(8,8,9,0); transition: background .3s;
 }
-.card:hover .art::after { background: rgba(8,8,14,.32); }
+.card:hover .art::after { background: rgba(8,8,9,.32); }
 .card .play {
   position: absolute; left: 50%; top: 50%; z-index: 2;
   width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%;
   display: grid; place-items: center;
-  background: linear-gradient(180deg, #a993ff, #7350ff);
+  background: linear-gradient(180deg, #ffa244, #ff5a12);
   box-shadow: inset 0 1px 0 rgba(255,255,255,.4), 0 10px 30px -6px rgba(var(--accent-rgb), .95);
   opacity: 0; transform: scale(.7); transition: opacity .25s, transform .35s var(--ease);
 }
