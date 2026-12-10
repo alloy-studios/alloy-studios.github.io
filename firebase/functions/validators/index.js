@@ -30,6 +30,7 @@ const REGISTRY = {
   "project-hero": require("./project-hero"),
   "starsong": require("./starsong"),
   "symbiosis": require("./symbiosis"),
+  "clutch": require("./clutch"),
 };
 
 // Leaderboard metrics the site adds to a game on top of its own validator's.
