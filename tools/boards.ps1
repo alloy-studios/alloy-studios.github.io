@@ -10,12 +10,15 @@
 
   type   leaderboard = best single run (the game calls AA.score)
          race        = total this month / since launch (AA.progress)
+         ladder      = where each player stands now, e.g. a ranked mode's RP;
+                       it falls as well as rises. "save:<field>" metrics only.
   metric a metric the game reports, declared in its validator's events or in
          firebase/functions/validators/boards.js; or "save:<field>", which the
          server feeds itself from what it saw a player gain between two
          accepted saves (no game code needed, but the field must be one the
          game's validator rate-limits)
-  format "e" when the score is a power of ten (shown as 1eN, like Starsong)
+  format how the site writes a score (assets/shell.js FORMATS): "e" for a
+         power of ten (1eN, like Starsong), "clutch-rank" for Gold II 712 RP
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -46,10 +49,9 @@ $boards = @(
   @('project-hero-kills',            'project-hero',           'race',        'save:kills',      'Most enemies defeated'),
   @('project-hero-levels',           'project-hero',           'race',        'save:level',      'Most levels gained'),
   @('project-hero-coins',            'project-hero',           'race',        'save:coins',      'Most coins earned'),
-  @('meridian-credits',              'meridian',               'race',        'save:cr',         'Most credits earned'),
   @('umbra-wins',                    'umbra',                  'race',        'save:stats.wins', 'Most wins'),
   @('umbra-ults',                    'umbra',                  'race',        'save:stats.ults', 'Most ultimates landed'),
-  @('clutch-wins',                   'clutch',                 'race',        'wins',            'Most matches won'),
+  @('clutch-rank',                   'clutch',                 'ladder',      'save:rp',         'Ranked ladder', 'clutch-rank'),
   @('clutch-kills',                  'clutch',                 'race',        'kills',           'Most eliminations'),
   # games with no Alloy code of their own: tools/patch-boards.ps1 adds the reporting
   @('ratswithwings-best',            'ratswithwings',          'leaderboard', 'score',           'Best score'),
@@ -72,6 +74,14 @@ $seeds = @{
   'speed-simulator-most'   = 'prestiges'
   'speed-simulator-2-most' = 'prestiges'
 }
+# Ladders: the most of a player's value, when the server first sees it change,
+# that the board believes (a first save could have been typed in): "open", or
+# "openPer" x their total on the "openFrom" board if more. Above it, only rises
+# the server watched count. Clutch: 600 RP is Gold I, and a win pays at most
+# 34 RP, so every win the retired Most matches won race counted vouches for 34.
+$opens = @{
+  'clutch-rank' = [ordered]@{ open = 600; openFrom = 'clutch-wins-alltime'; openPer = 34 }
+}
 $since = '2026-12-01T00:00:00Z'
 $until = '2100-01-01T00:00:00Z'
 
@@ -83,9 +93,11 @@ $rows = @()
 foreach ($e in $kept) { $rows += '    ' + ($e | ConvertTo-Json -Compress -Depth 6) }
 foreach ($b in $boards) {
   $fmt = if ($b.Count -gt 5) { ", `"format`": $(& $q $b[5])" } else { '' }
+  if ($opens.ContainsKey($b[0])) { $fmt += ', ' + (($opens[$b[0]] | ConvertTo-Json -Compress) -replace '^\{|\}$', '' -replace '":', '": ' -replace ',"', ', "') }
   $common = "`"gameId`": $(& $q $b[1]), `"type`": $(& $q $b[2]), `"metric`": $(& $q $b[3]), `"title`": $(& $q $b[4])$fmt, `"board`": true"
   $rows += "    { `"id`": $(& $q $b[0]), $common, `"repeat`": `"monthly`", `"startsAt`": `"$since`", `"endsAt`": `"$until`" }"
-  $seed = if ($seeds.ContainsKey($b[0])) { $seeds[$b[0]] } elseif ($b[3] -like 'save:*') { $b[3].Substring(5) } else { $null }
+  # a ladder is never seeded: it shows where a player stands, from what the server watched
+  $seed = if ($b[2] -eq 'ladder') { $null } elseif ($seeds.ContainsKey($b[0])) { $seeds[$b[0]] } elseif ($b[3] -like 'save:*') { $b[3].Substring(5) } else { $null }
   $seedJson = if ($seed) { ", `"seed`": $(& $q $seed)" } else { '' }
   $rows += "    { `"id`": $(& $q ($b[0] + '-alltime')), $common$seedJson, `"startsAt`": `"$since`", `"endsAt`": `"$until`" }"
 }

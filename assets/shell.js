@@ -117,12 +117,25 @@ const Alloy = (() => {
     return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   }
 
+  /* How a board writes its scores: its "format" in data/events.json. */
+  const CLUTCH_TIERS = [['Bronze', '#d08a55'], ['Silver', '#c4cedc'], ['Gold', '#ffc93c'],
+    ['Platinum', '#4fe3c8'], ['Diamond', '#79a8ff'], ['Obsidian', '#a070ff']];
+  const FORMATS = {
+    // a power of ten, written the way Starsong writes it (1e2,590)
+    e: v => '1e' + fmt(v),
+    // Clutch RP with the rank it buys: 100 RP a division, Apex from 1,800 (Clutch web/src/01_data.js)
+    'clutch-rank': v => {
+      const i = Math.min(18, Math.floor(Math.max(0, Number(v) || 0) / 100));
+      const [name, color] = i >= 18 ? ['Apex', '#ff3d6e'] : CLUTCH_TIERS[Math.floor(i / 3)];
+      return `<b class="tier" style="color:${color}">${i >= 18 ? name : `${name} ${['I', 'II', 'III'][i % 3]}`}</b> ${fmt(v)} RP`;
+    }
+  };
+
   /* One board from AlloyAccount.boards(). `rows` is how many places to show;
      the player's own row is lit using mine.rank. */
   function boardHTML(b, rows = 10) {
     const me = b.mine && b.mine.rank;
-    // "e": the score is a power of ten, written the way Starsong writes it (1e2,590)
-    const show = v => (b.format === 'e' ? '1e' : '') + fmt(v);
+    const show = FORMATS[b.format] || fmt;
     const list = b.top.slice(0, rows).map((r, i) => `
       <li class="${i + 1 === me ? 'me' : ''}"><span class="rk">${i + 1}</span>
         <span class="nm">${esc(r.name)}</span><span class="sc">${show(r.score)}</span></li>`).join('');

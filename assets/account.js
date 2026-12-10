@@ -305,7 +305,7 @@
   function boards(gameId) {
     return eventList().then(function (all) {
       var any = all.some(function (e) {
-        return (e.type === "leaderboard" || e.type === "race") && (!gameId || e.gameId === gameId);
+        return (e.type === "leaderboard" || e.type === "race" || e.type === "ladder") && (!gameId || e.gameId === gameId);
       });
       if (!any) return { boards: [] };
       return load().then(function () { return fb.call("alloyBoards", gameId ? { gameId: gameId } : {}); });
