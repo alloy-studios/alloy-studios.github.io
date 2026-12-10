@@ -49,6 +49,8 @@ $boards = @(
   @('meridian-credits',              'meridian',               'race',        'save:cr',         'Most credits earned'),
   @('umbra-wins',                    'umbra',                  'race',        'save:stats.wins', 'Most wins'),
   @('umbra-ults',                    'umbra',                  'race',        'save:stats.ults', 'Most ultimates landed'),
+  @('clutch-wins',                   'clutch',                 'race',        'wins',            'Most matches won'),
+  @('clutch-kills',                  'clutch',                 'race',        'kills',           'Most eliminations'),
   # games with no Alloy code of their own: tools/patch-boards.ps1 adds the reporting
   @('ratswithwings-best',            'ratswithwings',          'leaderboard', 'score',           'Best score'),
   @('aura-fighters-waves',           'aura-fighters',          'race',        'waves',           'Most waves cleared'),

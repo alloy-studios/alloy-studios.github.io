@@ -8,7 +8,7 @@ const NEWS_URL = '/data/news.json';
 // Front-page rows: a heading, the tags that put a game in it, and the tag
 // /all/ filters by for "See all".
 const ROWS = [
-  { title: 'Action',             tags: ['action', 'fighting', 'roguelite', 'roguelike'], link: 'action' },
+  { title: 'Action',             tags: ['action', 'fighting', 'shooter', 'roguelite', 'roguelike'], link: 'action' },
   { title: 'Idle & incremental', tags: ['idle', 'incremental'],                         link: 'idle' },
   { title: 'Arcade',             tags: ['arcade', 'one-button', 'score-attack'],        link: 'arcade' },
   { title: 'RPG & adventure',    tags: ['rpg', 'adventure', 'open-world'],              link: 'rpg' },

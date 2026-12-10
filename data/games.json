@@ -19,12 +19,12 @@
       {
         "status": "Shipped",
         "title": "Leaderboards",
-        "detail": "Monthly and all-time leaderboards for 22 games, on their own page and under every game, with several boards for the games that track more than one thing. All-time boards include what you did before they existed. Sign in and choose a player name to get on them."
+        "detail": "Monthly and all-time leaderboards for 23 games, on their own page and under every game, with several boards for the games that track more than one thing. All-time boards include what you did before they existed. Sign in and choose a player name to get on them."
       },
       {
         "status": "Shipped",
         "title": "New games",
-        "detail": "With the back catalogue caught up, the focus went back to making new things: Hardburn, Rats With Wings, Tomorrowless, Speed Simulator 2, Nitro Pitch, Project Hero, Starsong, Sandforge and Symbiosis."
+        "detail": "With the back catalogue caught up, the focus went back to making new things: Hardburn, Rats With Wings, Tomorrowless, Speed Simulator 2, Nitro Pitch, Project Hero, Starsong, Sandforge, Symbiosis and Clutch."
       },
       {
         "status": "Up next",
@@ -322,6 +322,27 @@
       "added": "2026-11-14",
       "thumb": "/assets/thumbs/symbiosis.webp",
       "rev": "20261114-1306"
+    },
+    {
+      "id": "clutch",
+      "title": "Clutch",
+      "tagline": "First-to-4 arena duels against sharp bots, with a ranked ladder and skins worth chasing.",
+      "description": "Fast first-person arena duels. Win four rounds before your opponent does, climb seven ranks from Bronze to Apex, and face bots that react faster, aim tighter and fight 2v2 as you rise. Earn coins and cases to unlock animated weapon skins and wraps, each with its own reload and inspect.",
+      "tags": [
+        "shooter",
+        "fps",
+        "3d",
+        "arena",
+        "duel",
+        "ranked",
+        "bots",
+        "skins"
+      ],
+      "accent": "#ffb020",
+      "controls": "WASD move, mouse aims (click to lock), left click fire, right click aim, R reload, Space jump, Shift dash, C slide, G grenade, Q melee, E turn to nearest enemy, 1-4 weapons, P pause. Gamepad and touch work too",
+      "added": "2026-12-10",
+      "thumb": "/assets/thumbs/clutch.webp",
+      "rev": "20261210-0705"
     },
     {
       "id": "cosmic-climb",
