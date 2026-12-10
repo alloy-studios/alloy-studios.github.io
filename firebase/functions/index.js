@@ -132,12 +132,16 @@ async function loadRawEvents() {
 }
 
 /** "race" ranks players by their total over the event (most prestiges this
- *  month); "leaderboard" by their single best score. Both keep a public top. */
-const BOARD_TYPES = ["leaderboard", "race"];
+ *  month); "leaderboard" by their single best score; "ladder" by where they
+ *  stand now (a ranked mode's RP), which can fall as well as rise. All three
+ *  keep a public top. */
+const BOARD_TYPES = ["leaderboard", "race", "ladder"];
 
 function normaliseEvent(e) {
   if (!e || typeof e.id !== "string" || !/^[a-z0-9-]{3,60}$/.test(e.id)) return null;
   if (!["personal", "community", ...BOARD_TYPES].includes(e.type)) return null;
+  // a ladder follows a save field (feedSaveLadders); games never submit to one
+  if (e.type === "ladder" && !String(e.metric || "").startsWith("save:")) return null;
   const start = Date.parse(e.startsAt);
   const end = Date.parse(e.endsAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
@@ -154,8 +158,13 @@ function normaliseEvent(e) {
     metric: String(e.metric || ""),
     title: String(e.title || "").slice(0, 80),
     season: e.season || null,
-    format: e.format === "e" ? "e" : null,   // "e": the score is a power of ten (Starsong's Light)
+    // how the site writes a score (assets/shell.js FORMATS): "e" for Starsong's 1eN, "clutch-rank" for Gold II · 712 RP
+    format: typeof e.format === "string" && /^[a-z0-9-]{1,30}$/.test(e.format) ? e.format : null,
     seed: typeof e.seed === "string" ? e.seed : null,   // save field an all-time board starts from (seedAllTime)
+    // ladder: the most of a player's starting value it trusts (feedSaveLadders)
+    open: Math.max(0, Number(e.open) || 0),
+    openFrom: typeof e.openFrom === "string" && /^[a-z0-9-]{3,60}$/.test(e.openFrom) ? e.openFrom : null,
+    openPer: Math.max(0, Number(e.openPer) || 0),
     start,
     end,
     claimUntil: end + (Number(e.claimDays) || 7) * 864e5,
@@ -172,6 +181,18 @@ function putOnBoard(tx, stateRef, st, uid, name, score) {
   if (!qualifies || (mineOnBoard && score <= mineOnBoard.score)) return;
   const next = top.filter((r) => r.uid !== uid);
   next.push({ uid, name, score });
+  next.sort((a, b) => b.score - a.score);
+  tx.set(stateRef, { top: next.slice(0, TOP_N) }, { merge: true });
+}
+
+/** A ladder's top 50 follows each player down as well as up. */
+function setOnBoard(tx, stateRef, st, uid, name, score) {
+  const top = (st && st.exists && st.data().top) || [];
+  const i = top.findIndex((r) => r.uid === uid);
+  if (i < 0 && !(score > 0 && (top.length < TOP_N || score > top[top.length - 1].score))) return;
+  if (i >= 0 && top[i].score === score && top[i].name === name) return;
+  const next = top.filter((r) => r.uid !== uid);
+  if (score > 0) next.push({ uid, name, score });
   next.sort((a, b) => b.score - a.score);
   tx.set(stateRef, { top: next.slice(0, TOP_N) }, { merge: true });
 }
@@ -295,7 +316,7 @@ async function seedAllTime(uid, p, now) {
   const created = ms(p.createdAt);
   if (!created || created >= BOARDS_SINCE) return true;
   const boards = (await loadEvents())
-    .filter((e) => e.seed && !e.season && BOARD_TYPES.includes(e.type) && phase(e, now) === "live");
+    .filter((e) => e.seed && !e.season && (e.type === "race" || e.type === "leaderboard") && phase(e, now) === "live");
   if (!boards.length) return true;
 
   const saves = {};
@@ -418,6 +439,8 @@ exports.alloySave = onCall(CALL, async (req) => {
     // A board must never cost a player their save, so its failure is only logged.
     try { await feedSaveRaces(uid, gameId, before, reply.data, now); }
     catch (e) { console.warn("save races failed:", gameId, e.message); }
+    try { await feedSaveLadders(uid, gameId, before, reply.data, now); }
+    catch (e) { console.warn("save ladders failed:", gameId, e.message); }
   }
   return reply;
 });
@@ -457,6 +480,62 @@ async function feedSaveRaces(uid, gameId, before, after, now) {
   });
 }
 
+/**
+ * Ladders ("type": "ladder", "metric": "save:rp") rank players by where they
+ * stand now, so they follow the field down as well as up. The server trusts
+ * only what it watched change: a player's ladder value starts from the field's
+ * value at that point, but at most the board's "open" (a first save is checked
+ * against absolute caps only, so anything above that could have been typed
+ * in), or "openPer" times their total on the "openFrom" board if that is more
+ * (Clutch: 34 RP, the most a win pays, for every win the old Most matches won
+ * race counted), then moves by each change between two accepted saves. It never shows
+ * more than the save itself holds. There is one value per game and field
+ * (players/{uid}/ladders/{gameId}), shared by the monthly and all-time boards,
+ * so a new month starts everyone where they really stand. Only a change puts a
+ * player on a board, so a ladder fills as people finish ranked matches.
+ */
+async function feedSaveLadders(uid, gameId, before, after, now) {
+  const changes = (await loadEvents())
+    .filter((e) => e.gameId === gameId && e.type === "ladder" && phase(e, now) === "live")
+    .map((ev) => {
+      const path = ev.metric.slice(5);
+      return { ev, key: path.replace(/\./g, "_"), a: Number(fieldOf(before, path)), b: Number(fieldOf(after, path)) };
+    })
+    .filter((c) => Number.isFinite(c.a) && Number.isFinite(c.b) && c.a !== c.b);
+  if (!changes.length) return;
+
+  const trustRef = playerRef(uid).collection("ladders").doc(gameId);
+  await db.runTransaction(async (tx) => {
+    const mineRefs = changes.map((c) => playerRef(uid).collection("events").doc(c.ev.id));
+    const stateRefs = changes.map((c) => db.collection("eventstate").doc(c.ev.id));
+    const snaps = await tx.getAll(playerRef(uid), trustRef, ...stateRefs);
+    const name = snaps[0].exists && snaps[0].data().name;
+    const had = snaps[1].exists ? snaps[1].data() : {};
+    const states = snaps.slice(2);
+    const openOf = {};   // ladder id -> the most of a first-seen value to believe
+    for (const c of changes) {
+      if (Number.isFinite(had[c.key])) continue;
+      let open = c.ev.open;
+      if (c.ev.openFrom && c.ev.openPer) {
+        const s = await tx.get(playerRef(uid).collection("events").doc(c.ev.openFrom));
+        open = Math.max(open, c.ev.openPer * ((s.exists && s.data().progress) || 0));
+      }
+      openOf[c.ev.id] = open;
+    }
+    const trust = {};
+    changes.forEach((c, i) => {
+      if (!(c.key in trust)) {
+        const from = Number.isFinite(had[c.key]) ? had[c.key] : Math.min(c.a, openOf[c.ev.id]);
+        trust[c.key] = Math.floor(Math.max(0, Math.min(c.b, from + (c.b - c.a))));
+      }
+      const value = trust[c.key];
+      tx.set(mineRefs[i], { value, lastAt: Timestamp.fromMillis(now) }, { merge: true });
+      if (name) setOnBoard(tx, stateRefs[i], states[i], uid, name, value);
+    });
+    tx.set(trustRef, trust, { merge: true });
+  });
+}
+
 // ----------------------------------------------------------------- events ---
 
 /** Live state for events: community totals, leaderboard tops, my progress. */
@@ -483,6 +562,7 @@ exports.alloyEvents = onCall(CALL, async (req) => {
       top: (st.top || []).slice(0, 10).map((r) => ({ name: r.name, score: r.score })),
       progress: my.progress || 0,
       best: my.best || 0,
+      value: my.value || 0,
       claimed: my.claimed || [],
     };
   }));
@@ -531,7 +611,7 @@ exports.alloyBoards = onCall(CALL, async (req) => {
       if (uid) {
         const m = mine[e.id] || {};
         board.mine = {
-          score: e.type === "race" ? Math.floor(m.progress || 0) : (m.best || 0),
+          score: e.type === "race" ? Math.floor(m.progress || 0) : e.type === "ladder" ? (m.value || 0) : (m.best || 0),
           rank: top.findIndex((r) => r.uid === uid) + 1,   // 0: not in the top 50
         };
       }
@@ -621,6 +701,7 @@ exports.alloyClaim = onCall(CALL, async (req) => {
 
     const value = ev.type === "personal" || ev.type === "race" ? (mine.progress || 0)
       : ev.type === "leaderboard" ? (mine.best || 0)
+      : ev.type === "ladder" ? (mine.value || 0)
       : ((st && st.exists && st.data().total) || 0);
     if (ev.type === "community" && !(mine.progress > 0)) {
       throw new HttpsError("failed-precondition", "Contribute to the event to claim its rewards.");

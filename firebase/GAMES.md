@@ -233,7 +233,14 @@ A race whose metric is `save:<field>` (`save:kills`, `save:stats.wins`) needs
 no game code: the server adds what it saw a player gain in that save field
 between two accepted saves. Use only fields your validator rate-limits. An
 all-time board's `seed` names the save field it starts from for players who
-had an account before leaderboards existed. The site owner manages all of
+had an account before leaderboards existed.
+
+A `ladder` (`"metric": "save:rp"`) ranks players by where they stand now, so
+it falls as well as rises: a ranked mode's RP. It also needs no game code,
+and games never report to one (skip events whose metric starts with
+`save:`). `format` says how the site writes its scores (`clutch-rank` shows
+Gold II 712 RP); `open`, `openFrom` and `openPer` cap how much of a player's
+first-seen value it believes. The site owner manages all of
 this with `tools/boards.ps1`; games with no Alloy code get their reporting
 from `tools/patch-boards.ps1`.
 
