@@ -322,7 +322,7 @@
       "controls": "WASD move, mouse aims (click to lock), left click fire, right click aim, R reload, Space jump, Shift dash, C slide, G grenade, Q melee, E turn to nearest enemy, 1-4 weapons, P pause. Gamepad and touch work too",
       "added": "2026-12-10",
       "thumb": "/assets/thumbs/clutch.webp",
-      "rev": "20261210-0705"
+      "rev": "20261210-2125"
     },
     {
       "id": "cosmic-climb",

@@ -10031,7 +10031,7 @@ const UI = (() => {
     const b = h('button', { class: 'alink', type: 'button', text: 'Sign in', onclick: () => Alloy.signIn() });
     const el = h('div', { class: 'acct ' + cls }, t, b);
     const upd = () => { if (!el.isConnected && acctUpd !== upd) return; t.textContent = Alloy.statusText(); b.style.display = Alloy.signedIn ? 'none' : ''; };
-    upd(); acctUpd = upd;
+    acctUpd = upd; upd();   // set first: the line is not on screen yet, and upd() skips lines it thinks are stale
     return el;
   }
   Bus.on('account', () => { if (acctUpd) acctUpd(); });

@@ -2,6 +2,12 @@
   "posts": [
     {
       "date": "2026-12-10",
+      "title": "Clutch fix: Sign in button after matches",
+      "body": "The end-of-match screen in Clutch showed a Sign in button even when you were signed in. That's fixed. Your progress was saving to your account the whole time.",
+      "game": "clutch"
+    },
+    {
+      "date": "2026-12-10",
       "title": "Clutch gets a ranked ladder; Meridian is gone",
       "body": "Clutch's Most matches won board is now a ranked ladder. It shows each player's rank and RP, from Bronze I up to Apex, and it moves down as well as up as you win and lose. You join it when you finish your next ranked match. There's an all-time ladder and one for players who played this month, next to Most eliminations. Meridian has been taken off the site. Echoes, Foil & Fortune and Grand Line are still being replaced, and you can keep playing them until their replacements are out.",
       "game": "clutch"

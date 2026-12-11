@@ -50,11 +50,12 @@ deployed from Cloud Shell, which has Node and the Firebase CLI built in.
    upload `alloy-firebase.zip`.
 3. In the Cloud Shell terminal:
    ```
-   rm -rf ~/alloy-firebase && unzip -o ~/alloy-firebase.zip -d ~ && cd ~/alloy-firebase
-   cd functions && npm install && cd ..
-   firebase use speed-simulator-dfac6
-   firebase deploy --only functions:alloy
+   cd ~ && Z="$(ls -t ~/alloy-firebase*.zip | head -1)" && echo "Deploying $Z" && rm -rf ~/alloy-firebase && unzip -oq "$Z" -d ~ && rm -f ~/alloy-firebase*.zip && cd ~/alloy-firebase/functions && npm install && cd .. && firebase use speed-simulator-dfac6 && firebase deploy --only functions:alloy
    ```
+   It deploys the **newest** zip: Cloud Shell saves a second upload as
+   `alloy-firebase_(1).zip` rather than replacing the old one, and on
+   2026-12-10 that sent a 9-day-old server live. It then deletes the zips, so
+   the next upload keeps its plain name.
    `npm install` is **not optional** — the deploy aborts without it.
    If it asks to enable the Cloud Scheduler API (used by the community-event
    tally), say yes.
