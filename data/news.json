@@ -1,6 +1,12 @@
 {
   "posts": [
     {
+      "date": "2026-12-13",
+      "title": "New standalone game: Aurafall",
+      "body": "Aurafall is an aura RNG game with its own home at aurafall.github.io. Roll for 101 animated auras, each with its own cutscene, across 13 biomes, then forge gloves, brew potions and explore a blocky town. It's free and runs in your browser. Look for the banner on the front page.",
+      "game": null
+    },
+    {
       "date": "2026-12-10",
       "title": "Clutch fix: Sign in button after matches",
       "body": "The end-of-match screen in Clutch showed a Sign in button even when you were signed in. That's fixed. Your progress was saving to your account the whole time.",

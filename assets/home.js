@@ -117,6 +117,17 @@ Alloy.boot(async ({ games, site }) => {
           </aside>
         </section>` : ''}
 
+      ${site && site.promo && site.promo.url ? `
+        <a class="promo-banner" href="${Alloy.esc(site.promo.url)}" target="_blank" rel="noopener">
+          <div class="promo-glow"></div>
+          <div class="promo-body">
+            <span class="promo-tag">${Alloy.esc(site.promo.tag || 'New standalone game')}</span>
+            <h2>${Alloy.esc(site.promo.title)}</h2>
+            <p>${Alloy.esc(site.promo.text || '')}</p>
+          </div>
+          <span class="btn play-btn promo-cta"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>${Alloy.esc(site.promo.cta || 'Play now')}</span>
+        </a>` : ''}
+
       ${row('New games', newest.slice(0, 12), '/all/')}
 
       <a class="lb-banner" href="/leaderboards/">

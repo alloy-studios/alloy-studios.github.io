@@ -5,6 +5,13 @@
     "origin": "https://alloy-studios.github.io",
     "github": "alloy-studios",
     "contact": "alloy-studios@googlegroups.com",
+    "promo": {
+      "tag": "New standalone game",
+      "title": "Aurafall",
+      "text": "An aura RNG game: roll for 101 animated auras, each with its own cutscene, across 13 biomes. Forge gloves, brew potions and explore a blocky town. Free, in your browser.",
+      "cta": "Play Aurafall",
+      "url": "https://aurafall.github.io/"
+    },
     "roadmap": [
       {
         "status": "Shipped",

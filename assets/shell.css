@@ -989,3 +989,27 @@ button.see-all:hover { border-color: rgba(var(--accent-rgb), .45); }
   .section-head h2 { font-size: 17px; }
   .page-head h1 { font-size: 25px; }
 }
+
+/* Front-page ad for a game hosted elsewhere (site.promo in data/games.json) */
+.promo-banner {
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: 20px;
+  margin: 22px 0 6px; padding: 22px 24px; border-radius: 18px; color: var(--text); text-decoration: none;
+  background: linear-gradient(120deg, #1b1030 0%, #2a1248 45%, #3b1a12 100%);
+  border: 1px solid rgba(190, 140, 255, .35);
+}
+.promo-glow {
+  position: absolute; inset: -40%; pointer-events: none;
+  background: radial-gradient(circle at 20% 50%, rgba(170, 110, 255, .35), transparent 45%),
+              radial-gradient(circle at 85% 40%, rgba(255, 140, 60, .30), transparent 45%);
+  animation: promo-drift 9s ease-in-out infinite alternate;
+}
+@keyframes promo-drift { to { transform: translate(6%, -4%) rotate(8deg); } }
+.promo-body { position: relative; flex: 1 1 auto; min-width: 0; }
+.promo-tag { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 999px; background: rgba(190, 140, 255, .22); color: #e6d4ff; }
+.promo-body h2 { margin: 8px 0 4px; font-family: var(--display); font-size: 28px; font-weight: 700; letter-spacing: -.01em; }
+.promo-body p { margin: 0; color: var(--text-dim); font-size: 14.5px; max-width: 60ch; }
+.promo-cta { position: relative; flex: 0 0 auto; }
+.promo-banner:hover { border-color: rgba(210, 170, 255, .7); }
+@media (max-width: 640px) { .promo-banner { flex-direction: column; align-items: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .promo-glow { animation: none; } }
