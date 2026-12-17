@@ -9,6 +9,7 @@
  *     settings:{low,collide,rain,shake,sens,fov},
  *     hotbar:[6 x heroId|null], gear:[{uid,type,r}], equip:[3 x uid|null],
  *     gearTokens, clawTickets, gearUid,
+ *     garage:{seen,urge,won},
  *     q:{ active:{questId:{step,have,...}}, done:{questId:true}, tracked, cd:{questId:ms} } }
  *
  * Every rule below mirrors a rule the game already enforces, so an honest save
@@ -25,6 +26,10 @@
  *   - rank upgrades cost upgradeCost() coins, so rank gained since the last save
  *     must be covered by coins that could have been spent. Duplicate files give
  *     free ranks, at most one per claw play.
+ *   - the garage (tugOn, urgeKill, mirrorIntro, mirrorEnding): the mirror scene needs
+ *     level 50 and the tutorial; after it, bare-handed kills fill `urge` one at a time
+ *     up to 300 (it may fall: putting on a hero file drops it to the last hundred);
+ *     at 300 the mirror fight opens, and winning it is the only source of "trueform"
  *   - potions and accessories come from claw plays or a fixed few quest rewards;
  *     fusing turns two accessories into one
  *   - a quest can only be done once its prerequisites are and the player has
@@ -66,10 +71,12 @@ const EVOS = {                                             // EVOS
   goku: "ssjgoku",
 };
 const EVO_BASE = Object.fromEntries(Object.entries(EVOS).map(([b, e]) => [e, b]));
-const HEROES = [...BASE_HEROES, ...Object.values(EVOS)];
+const SECRET_HERO = "trueform";                            // mirrorEnding: the garage fight's reward
+const URGE_MAX = 300;                                      // URGE_MAX
+const HEROES = [...BASE_HEROES, ...Object.values(EVOS), SECRET_HERO];
 const HERO_SET = new Set(HEROES);
 const isHero = (id) => HERO_SET.has(id);
-// what the Hero Claw can drop: not Batman (owned from the start), not quest or evolved heroes
+// what the Hero Claw can drop: not Batman (owned from the start), not quest, evolved or secret heroes
 const CLAW_HEROES = BASE_HEROES.filter((h) => h !== "batman" && !QUEST_HEROES[h]);
 
 const ACC = ["ring", "vest", "boots", "amulet", "watch", "coin", "specs", "fang", "lens", "jetpack"];
@@ -122,12 +129,13 @@ const MAX_GEAR = 1500;      // ~50 KB of accessories; the game never trims the l
  * RATES - derived from index.html, not from feel. All times are real seconds:
  * every timer below runs on the frame clock, so a slower frame only slows it.
  *
- * Enemy level. updateSpawner and updateEncounters use
- *   lvl = clamp(max(Z.min + randi(0, 2), S.level + randi(-1, 1)), 1, 60)
- * and the highest Z.min is 12 (Seireitei, Viltrumite Warzone), so lvl <= max(14, L + 1).
- * Quest spawns use clamp(L, ql, ql + 3) or max(L, ql), and a quest is only
- * accepted at L >= ql (questAvail), so they are <= L.
- *   => lvlMax(L) = min(60, max(14, L + 1)) for a player at level L.
+ * Enemy level. It comes from the place, not from the player: updateSpawner and
+ * updateEncounters use zoneLevel(zone), which stays inside that zone's own range
+ * (ZONES_DEF lv). The highest is Papaya Island, 28 to 50, and every zone is open
+ * from the start, so a level 1 player can meet (and, with a strong hero, beat) a
+ * level 50 enemy. Quest spawns use questLevel = clamp(L, ql, ql + 3) <= 18, and
+ * bounty elites use L <= 50.
+ *   => ENEMY_LV = 50, whatever the player's level.
  *
  * Kills. These are the only things that create enemies:
  *   updateSpawner: a tick every 1.2 s adds at most 4 (randi(2, 4))   3.33 / s
@@ -146,8 +154,8 @@ const MAX_GEAR = 1500;      // ~50 KB of accessories; the game never trims the l
  * Legendary, and nothing stops all three slots holding the same accessory.
  *   => MULT = 2 x (1 + 3 x 0.6) = 5.6
  *
- * Coins per second at level L (cm = 1 + (lvlMax - 1) x 0.1, onEnemyKilled):
- *   spawner + wave kills   5.33 x (42 cm + 8)   42 = Hollow / Viltrumite, the richest
+ * Coins per second at level L (cm = 1 + (ENEMY_LV - 1) x 0.1 = 5.9, onEnemyKilled):
+ *   spawner + wave kills   5.33 x (44 cm + 8)   44 = the pacifista, the richest
  *                                               regular enemy; +8 is dropCoins and
  *                                               gainCoins rounding, 8 coins at most
  *   encounters             (125 cm + 40) per encounter, (1/45 + 1/30) per s
@@ -159,16 +167,16 @@ const MAX_GEAR = 1500;      // ~50 KB of accessories; the game never trims the l
  *                          3 x 168 m / (2.5 + 14 / KPS)    with m = 1 + 0.15 L
  *   muggings               (40 + 6 L) per encounter, at most one per 45 s
  *   repeatable quests      contract 600 + bounty 350 + press 380 per 20 s cooldown
- *   all of it x MULT.       L = 1: ~4,800 / s     L = 50: ~13,200 / s
+ *   all of it x MULT.       L = 1: ~9,400 / s     L = 50: ~13,600 / s
  *
- * XP per second, the same sources (xm = 1 + (lvlMax - 1) x 0.12):
- *   spawner + wave kills   5.33 x (120 xm + 1)   120 = Hollow / Viltrumite; +1 rounding
+ * XP per second, the same sources (xm = 1 + (ENEMY_LV - 1) x 0.12 = 6.88):
+ *   spawner + wave kills   5.33 x (120 xm + 1)   120 = pacifista / Hollow; +1 rounding
  *   encounters             (312 xm + 5) per encounter    gunship 180 + 3 Flaxan 44
  *   repeat bosses          0.1 x (80 xm + 1)
  *   bounty board           3 x 14 x 22 m / (2.5 + 14 / KPS)
  *   muggings               (60 + 8 L) / 45
  *   repeatable quests      900 + 400 + 450 per 20 s
- *   all of it x MULT.       L = 1: ~13,000 / s     L = 50: ~35,500 / s
+ *   all of it x MULT.       L = 1: ~27,400 / s     L = 50: ~35,100 / s
  * The XP rate grows with level, so the ceiling is walked level by level, each
  * level at its own rate (maxTotal), not the final level's rate for the whole time.
  *
@@ -178,7 +186,7 @@ const MAX_GEAR = 1500;      // ~50 KB of accessories; the game never trims the l
  *     spawnBoss caps a story boss at quest lvl + 3 <= 18)
  *   the hero index: +100 for each hero not transformed into yet
  *   the tutorial's 200 coins (paid unmultiplied), if not done yet
- *   a full field of 30 live enemies at the stored level
+ *   a full field of 30 live enemies at ENEMY_LV
  *   all of it x MULT.
  *
  * Counters:
@@ -198,16 +206,16 @@ const MULT = 2 * (1 + 3 * 0.6);
 const ENC_PER_SEC = 1 / 45 + 1 / 30;
 const BOARD_CYCLE = 2.5 + 14 / KPS;
 const LIVE = 30;
-const lvlMax = (L) => Math.min(60, Math.max(14, L + 1));
+const ENEMY_LV = 50;                            // the top of the highest zone range (ZONES_DEF lv)
 const coinMul = (lv) => 1 + (lv - 1) * 0.1;    // onEnemyKilled: def.coins x this
 const xpMul = (lv) => 1 + (lv - 1) * 0.12;     //                def.xp x this
 
 /** Most coins and XP per second a player at level L can earn. */
 function rates(L) {
-  const lv = lvlMax(L), cm = coinMul(lv), xm = xpMul(lv), m = 1 + 0.15 * L;
+  const cm = coinMul(ENEMY_LV), xm = xpMul(ENEMY_LV), m = 1 + 0.15 * L;
   return {
     coins: MULT * (
-      (4 / 1.2 + 6 / 3) * (42 * cm + 8) +
+      (4 / 1.2 + 6 / 3) * (44 * cm + 8) +
       (125 * cm + 40) * ENC_PER_SEC +
       0.1 * (30 * cm + 8) +
       3 * 168 * m / BOARD_CYCLE +
@@ -225,7 +233,7 @@ function rates(L) {
 
 /** One-off income still open to a player whose stored save is P (see Burst above). */
 function oneOff(P) {
-  const lv = lvlMax(int(P.level, 1, MAX_LEVEL, 1)), done = obj(obj(P.q).done), index = obj(P.index);
+  const done = obj(obj(P.q).done), index = obj(P.index);
   const bcm = coinMul(18), bxm = xpMul(18);
   let coins = 100 * BASE_HEROES.filter((h) => index[h] !== true).length, xp = 0;
   for (const id of Object.keys(ONE_TIME)) {
@@ -234,8 +242,8 @@ function oneOff(P) {
     coins += c + bc * bcm;
     xp += x + bx * bxm;
   }
-  coins += LIVE * (42 * coinMul(lv) + 8);
-  xp += LIVE * (120 * xpMul(lv) + 1);
+  coins += LIVE * (44 * coinMul(ENEMY_LV) + 8);
+  xp += LIVE * (120 * xpMul(ENEMY_LV) + 1);
   return { coins: MULT * coins + (P.tutorialDone === true ? 0 : 200), xp: MULT * xp };
 }
 const RATE = {
@@ -407,18 +415,33 @@ module.exports = {
     for (const id of REPEAT) if (has(qcd, id)) cd[id] = num(qcd[id], 0, 1e14, 0);
     const tracked = has(active, d.q && d.q.tracked) ? d.q.tracked : null;
 
+    // --- the garage ---
+    // seen and won never go back. `urge` may fall, and every point of it is one kill,
+    // so it can't rise by more than the kills made since prev
+    const rg = obj(d.garage), pg = P ? obj(P.garage) : {};
+    const garage = { seen: pg.seen === true || (rg.seen === true && level >= MAX_LEVEL && d.tutorialDone === true), urge: 0, won: false };
+    if (garage.seen) {
+      const pu = P ? int(pg.urge, 0, URGE_MAX, 0) : 0, gained = P ? Math.max(0, kills - int(P.kills, 0, MAX_COUNT, 0)) : kills;
+      garage.urge = Math.min(int(rg.urge, 0, URGE_MAX, 0), pu + gained);
+      garage.won = pg.won === true || (rg.won === true && garage.urge >= URGE_MAX);
+      if (garage.won) garage.urge = URGE_MAX;
+    }
+
     // --- heroes ---
     // Batman from the start; claw heroes one per play; quest heroes from their quests;
-    // an evolution from its base, at level 10 and base rank 2 (canEvolve)
+    // an evolution from its base, at level 10 and base rank 2 (canEvolve); the secret
+    // one from the garage fight
     const rawRanks = obj(d.ranks);
     let clawLeft = clawPlays;
     const owned = idSet(d.owned, HEROES, (id) => {
       if (id === "batman") return true;
+      if (id === SECRET_HERO) return garage.won;
       if (QUEST_HEROES[id]) return !!done[QUEST_HEROES[id]];
       if (EVO_BASE[id]) return false;   // decided below, once the bases are known
       return clawLeft-- > 0;
     });
     owned.batman = true;
+    if (garage.won) owned[SECRET_HERO] = true;
     const ownedEvo = obj(d.owned);
     for (const [base, evo] of Object.entries(EVOS)) {
       if (ownedEvo[evo] === true && owned[base] && level >= EVO_REQ.level && int(rawRanks[base], 0, MAX_RANK, 0) >= EVO_REQ.rank) owned[evo] = true;
@@ -516,6 +539,7 @@ module.exports = {
       kills,
       settings,
       hotbar, gear, equip, gearTokens, clawTickets, gearUid,
+      garage,
       q: { active, done, tracked, cd },
     };
   },
