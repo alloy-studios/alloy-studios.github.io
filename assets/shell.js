@@ -121,8 +121,13 @@ const Alloy = (() => {
   const CLUTCH_TIERS = [['Bronze', '#d08a55'], ['Silver', '#c4cedc'], ['Gold', '#ffc93c'],
     ['Platinum', '#4fe3c8'], ['Diamond', '#79a8ff'], ['Obsidian', '#a070ff']];
   const FORMATS = {
-    // a power of ten, written the way Starsong writes it (1e2,590)
-    e: v => '1e' + fmt(v),
+    // a power of ten: 1e2,590. Past a trillion zeros it is shortened the way Starsong does it (e5.80e15)
+    e: v => {
+      const n = Number(v) || 0;
+      if (n < 1e12) return '1e' + fmt(n);
+      const x = Math.floor(Math.log10(n));
+      return `e${(n / Math.pow(10, x)).toFixed(2)}e${x}`;
+    },
     // Clutch RP with the rank it buys: 100 RP a division, Apex from 1,800 (Clutch web/src/01_data.js)
     'clutch-rank': v => {
       const i = Math.min(18, Math.floor(Math.max(0, Number(v) || 0) / 100));

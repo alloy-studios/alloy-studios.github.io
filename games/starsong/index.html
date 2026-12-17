@@ -6077,9 +6077,14 @@ const Cloud = (() => {
     push(true);
   }
 
+  /* Past about 1e16 a number's last digits are rounding, so closeness is judged by size. */
+  function differs(a, b) {
+    return Math.abs(a - b) > Math.max(1e-6, Math.abs(a) * 1e-9);
+  }
+
   function wasClamped(mine, theirs) {
-    if (WATCHED.some((k) => Math.abs(mine[k] - theirs[k]) > 1e-6)) return true;
-    return mine.planets.some((lv, i) => lv !== (theirs.planets || [])[i]);
+    if (WATCHED.some((k) => differs(mine[k], theirs[k]))) return true;
+    return mine.planets.some((lv, i) => differs(lv, (theirs.planets || [])[i] || 0));
   }
 
   function onReply(res) {
