@@ -257,6 +257,36 @@ input[type=range]{accent-color:var(--acc);width:180px}
 .fuse{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fuse img{width:48px;height:48px}
 .fuse span{font-weight:700}
+.quest.urgent{border-left-color:#ff2638;background:linear-gradient(90deg,rgba(120,6,18,.5),rgba(10,4,10,.8));box-shadow:inset 0 0 18px rgba(255,38,56,.18)}
+.quest.urgent .qh{color:#ff5a66}
+.quest.urgent b{display:block;font-size:15px;color:#ffd9dc}
+.quest.urgent .qb i{background:linear-gradient(90deg,#5a0410,#ff2638)}
+#urge{left:50%;top:27%;transform:translateX(-50%);width:min(760px,90vw);text-align:center;font-weight:600;font-size:25px;letter-spacing:.06em;color:#ff5c68;text-shadow:0 0 16px rgba(255,20,40,.55),0 2px 4px #000;opacity:0;transition:opacity .6s}
+#urge.on{opacity:1}
+#urge.soft{font-size:20px;color:#c9a9ae;text-shadow:0 2px 4px #000}
+#urge.broken{font-family:'Bebas Neue';font-size:46px;letter-spacing:.14em;color:#ff2638}
+#redpulse{inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(190,0,18,.5) 100%);opacity:0}
+#redpulse.go{animation:rpulse .7s ease-out}
+@keyframes rpulse{0%{opacity:0}18%{opacity:.8}100%{opacity:0}}
+#hud.cine>*{visibility:hidden}
+#hud.mf #quests,#hud.mf #waypoint,#hud.mf #minimap{visibility:hidden}
+#hud.mf #tutorial{top:138px}
+#hud.mf #bossbar b{color:#ff5a66;text-shadow:0 0 12px #a0000f}
+#hud.mf #bossbar i{background:linear-gradient(90deg,#4a0008,#ff2638)}
+#cine{position:fixed;inset:0;z-index:12;pointer-events:none;opacity:0;transition:opacity .5s}
+#cine.on{opacity:1}
+#cine>*{position:absolute}
+#cine .bar{left:0;right:0;height:9vh;background:#000;transition:transform .8s cubic-bezier(.2,.8,.2,1)}
+#cine .bar.t{top:0;transform:translateY(-100%)}
+#cine .bar.b{bottom:0;transform:translateY(100%)}
+#cine.on .bar{transform:none}
+#whiteout{inset:0;background:#fff;opacity:0}
+#redout{inset:0;background:radial-gradient(ellipse at center,rgba(150,0,12,0) 22%,rgba(140,0,10,.35) 62%,rgba(50,0,4,.92) 100%);opacity:0}
+#cap{left:50%;bottom:12.5vh;transform:translateX(-50%);width:min(900px,90vw);text-align:center;font-size:27px;font-weight:600;line-height:1.25;color:#fff;text-shadow:0 0 10px #000,0 2px 5px #000;opacity:0}
+#cap.on{opacity:1;transition:opacity .25s}
+#cap.think{font-style:italic;color:#c9cbe0}
+#cap.broken{font-family:'Bebas Neue';font-size:76px;letter-spacing:.16em;color:#ff2638;text-shadow:0 0 30px rgba(255,0,30,.7),0 3px 6px #000;bottom:20vh}
+#skiphint{right:26px;bottom:3.2vh;font-size:13px;font-weight:700;letter-spacing:.18em;color:#ddd;opacity:0;transition:opacity .4s;padding-bottom:4px;background:linear-gradient(#ff2638,#ff2638) left bottom/calc(var(--k,0)*100%) 2px no-repeat}
 h4{font-family:'Bebas Neue';font-size:22px;letter-spacing:.1em;margin:14px 0 8px;color:var(--acc)}
 </style>
 </head>
@@ -286,6 +316,7 @@ h4{font-family:'Bebas Neue';font-size:22px;letter-spacing:.1em;margin:14px 0 8px
   <div id="tutorial"></div>
   <div id="waypoint"><i></i><b></b><span></span></div>
   <div id="bossbar"><b></b><div><i></i></div></div>
+  <div id="redpulse"></div><div id="urge"></div>
   <div id="toasts"></div>
   <div id="banner"><small></small><b></b></div>
   <div id="nums"></div>
@@ -312,6 +343,7 @@ h4{font-family:'Bebas Neue';font-size:22px;letter-spacing:.1em;margin:14px 0 8px
   <footer id="tabfoot"></footer>
 </div></div>
 
+<div id="cine"><div id="whiteout"></div><div id="redout"></div><div class="bar t"></div><div class="bar b"></div><div id="cap"></div><div id="skiphint">HOLD SPACE TO SKIP</div></div>
 <div id="dialog" class="hidden"><div class="dlg"><div class="dlg-who"><span id="dlgglyph"></span><div><b id="dlgname"></b><small id="dlgtitle"></small></div></div><p id="dlgtext"></p><div id="dlgopts"></div><div id="dlghint"></div></div></div>
 <div id="death" class="overlay hidden"><b>DEFEATED</b><small id="deathsub">RETURNING TO THE HELICARRIER…</small></div>
 <div id="reveal" class="overlay hidden"><canvas id="revealfx"></canvas><div id="rvstage"><div class="rv-rays"></div><div class="rv-glow"></div><div class="rv-cap"><i class="t"></i><i class="b"></i><b></b></div><div id="revealcard"></div></div><small id="rvhint">CLICK TO CONTINUE</small></div>
@@ -326,7 +358,8 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
 
 // ============================================================ UTILS
 const $ = id => document.getElementById(id);
@@ -366,6 +399,7 @@ function normalizeSave() {
   S.settings = Object.assign(DEFAULT_SAVE().settings, S.settings || {});
   S.potions = Object.assign({ xp: 0, coins: 0, dmg: 0 }, S.potions);
   S.active = Object.assign({ xp: 0, coins: 0, dmg: 0 }, S.active);
+  S.garage = Object.assign({ seen: false, urge: 0, won: false }, S.garage);
 }
 normalizeSave();
 // save(true) at checkpoints (a level-up, a quest, a claw prize, an upgrade): the Alloy copy goes out within seconds
@@ -553,10 +587,10 @@ composer.addPass(new OutputPass());
 // final grade, after tone mapping: filmic contrast, cool shadows / warm highlights, vignette, fine grain.
 // `punch` is a short hit flash of contrast and chromatic fringing driven by impacts.
 const grade = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, punch: { value: 0 }, vig: { value: .32 }, aspect: { value: 1 }, shocks: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, punch: { value: 0 }, drain: { value: 0 }, vig: { value: .32 }, aspect: { value: 1 }, shocks: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float t, punch, vig, aspect; uniform vec4 shocks[4]; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float t, punch, drain, vig, aspect; uniform vec4 shocks[4]; varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + t * 7.13) * 43758.5453); }
     void main(){
       vec2 uv = vUv;
@@ -573,6 +607,7 @@ const grade = new ShaderPass({
       c = c * c * (3. - 2. * c) * .3 + c * .7;                                  // soft S-curve contrast
       c += vec3(-.006, .0, .022) * (1. - smoothstep(.0, .45, l));               // cool, inky shadows
       c *= mix(vec3(1.), vec3(1.035, 1.0, .965), smoothstep(.45, 1., l));        // warm highlights
+      if (drain > 0.) { float red = smoothstep(.06, .28, c.r - max(c.g, c.b)), bw = smoothstep(.04, .78, l); c = mix(c, mix(vec3(bw * .92), vec3(c.r * 1.25, c.g * .25, c.b * .3), red), drain); }   // only red survives
       vec2 dv = d * vec2(aspect, 1.);
       c *= 1. - vig * smoothstep(.35, 1.05, length(dv) * 1.25);                 // vignette
       c += (hash(vUv * 731.) - .5) * .028;                                      // grain
@@ -850,26 +885,34 @@ const GARAGE_SPAWN = V(GAR.x + 6, 0.25, GAR.z + 15);
 // the island: Gotham (DC) in the middle, one sector per verse on each side behind a level-locked rift gate.
 // Gotham is the starter zone, Marvel/JJK are mid-tier, Bleach/Invincible are the endgame sectors.
 const ZONES_DEF = {
-  gotham: { name: 'GOTHAM CITY', verse: 'DC', min: 1, x0: -WALL, x1: WALL, z0: -WALL, z1: WALL, col: '#b066ff', hazard: 'Traffic' },
-  marvel: { name: 'NEW YORK', verse: 'MARVEL', min: 5, x0: -WALL, x1: WALL, z0: -594, z1: -WALL, gate: [0, -WALL], col: '#ff4a3a', hazard: 'Heavy traffic, Hydra snipers' },
-  jjk: { name: 'SHIBUYA', verse: 'JUJUTSU KAISEN', min: 5, x0: WALL, x1: 594, z0: -WALL, z1: WALL, gate: [WALL, 0], col: '#6a7dff', hazard: 'Swarms of cursed spirits' },
-  bleach: { name: 'SEIREITEI', verse: 'BLEACH', min: 12, x0: -WALL, x1: WALL, z0: WALL, z1: 594, gate: [0, WALL], col: '#dfe8ff', hazard: 'Spiritual pressure surges' },
-  invincible: { name: 'WILTRUMITE WARZONE', verse: 'INVINCIBLE', min: 12, x0: -594, x1: -WALL, z0: -WALL, z1: WALL, gate: [-WALL, 0], col: '#ffd23a', hazard: 'Falling debris, Wiltrumite hunters' },
+  gotham: { name: 'GOTHAM CITY', verse: 'DC', min: 1, lv: [1, 6], x0: -WALL, x1: WALL, z0: -WALL, z1: WALL, col: '#b066ff', hazard: 'Traffic' },
+  marvel: { name: 'NEW YORK', verse: 'MARVEL', min: 5, lv: [5, 12], x0: -WALL, x1: WALL, z0: -594, z1: -WALL, gate: [0, -WALL], col: '#ff4a3a', hazard: 'Heavy traffic, Hydra snipers' },
+  jjk: { name: 'SHIBUYA', verse: 'JUJUTSU KAISEN', min: 6, lv: [6, 14], x0: WALL, x1: 594, z0: -WALL, z1: WALL, gate: [WALL, 0], col: '#6a7dff', hazard: 'Swarms of cursed spirits' },
+  bleach: { name: 'SEIREITEI', verse: 'BLEACH', min: 14, lv: [14, 30], x0: -WALL, x1: WALL, z0: WALL, z1: 594, gate: [0, WALL], col: '#dfe8ff', hazard: 'Spiritual pressure surges' },
+  invincible: { name: 'WILTRUMITE WARZONE', verse: 'INVINCIBLE', min: 11, lv: [11, 24], x0: -594, x1: -WALL, z0: -WALL, z1: WALL, gate: [-WALL, 0], col: '#ffd23a', hazard: 'Falling debris, Wiltrumite hunters' },
   // the outskirts: countryside in the four corners of the island
-  farm: { name: 'HARVEST VALLEY', verse: 'OUTSKIRTS', min: 3, x0: WALL, x1: 594, z0: -594, z1: -WALL, col: '#e8b84a', hazard: 'Rift bugs in the crops, bandit raids', rural: true },
-  forest: { name: 'BLACKWOOD FOREST', verse: 'OUTSKIRTS', min: 8, x0: WALL, x1: 594, z0: WALL, z1: 594, col: '#5ad08a', hazard: 'Rift wolves, poachers', rural: true },
-  town: { name: 'SMALLVILLE', verse: 'OUTSKIRTS', min: 1, x0: -594, x1: -WALL, z0: WALL, z1: 594, col: '#ffd890', hazard: 'Raiders on the highway', rural: true },
-  quarry: { name: 'IRONRIDGE QUARRY', verse: 'OUTSKIRTS', min: 10, x0: -594, x1: -WALL, z0: -594, z1: -WALL, col: '#c89a6a', hazard: 'Raider camp, heavy machinery', rural: true },
+  farm: { name: 'HARVEST VALLEY', verse: 'OUTSKIRTS', min: 3, lv: [3, 8], x0: WALL, x1: 594, z0: -594, z1: -WALL, col: '#e8b84a', hazard: 'Rift bugs in the crops, bandit raids', rural: true },
+  forest: { name: 'BLACKWOOD FOREST', verse: 'OUTSKIRTS', min: 7, lv: [7, 13], x0: WALL, x1: 594, z0: WALL, z1: 594, col: '#5ad08a', hazard: 'Rift wolves, poachers', rural: true },
+  town: { name: 'SMALLVILLE', verse: 'OUTSKIRTS', min: 2, lv: [2, 7], x0: -594, x1: -WALL, z0: WALL, z1: 594, col: '#ffd890', hazard: 'Raiders on the highway', rural: true },
+  quarry: { name: 'IRONRIDGE QUARRY', verse: 'OUTSKIRTS', min: 9, lv: [9, 16], x0: -594, x1: -WALL, z0: -594, z1: -WALL, col: '#c89a6a', hazard: 'Raider camp, heavy machinery', rural: true },
   // ONE PIECE: an island off the east coast; the zone takes in the bridge and the bay, `land` is the island itself
-  onepiece: { name: 'LOGUE TOWN', verse: 'ONE PIECE', min: 10, x0: 600, x1: 1010, z0: -150, z1: 150, land: [748, 990, -132, 132], col: '#ff8a3a', hazard: 'Pirate raids, Marine patrols' },
+  onepiece: { name: 'LOGUE TOWN', verse: 'ONE PIECE', min: 10, lv: [10, 20], x0: 600, x1: 1010, z0: -150, z1: 150, land: [748, 990, -132, 132], col: '#ff8a3a', hazard: 'Pirate raids, Marine patrols' },
   // DRAGON BALL: the same off the west coast
-  dragonball: { name: 'PAPAYA ISLAND', verse: 'DRAGON BALL', min: 12, x0: -1010, x1: -600, z0: -150, z1: 150, land: [-990, -748, -132, 132], col: '#ffa21a', hazard: 'Freezer Force landings, Saibaguys' },
+  dragonball: { name: 'PAPAYA ISLAND', verse: 'DRAGON BALL', min: 28, lv: [28, 50], x0: -1010, x1: -600, z0: -150, z1: 150, land: [-990, -748, -132, 132], col: '#ffa21a', hazard: 'Freezer Force landings, Saibaguys' },
 };
 const ISLANDS = ['onepiece', 'dragonball'];
 const ZONE_KEYS = Object.keys(ZONES_DEF);
 function zoneKeyAt(p) { for (const k of ISLANDS) { const O = ZONES_DEF[k]; if (p.x >= O.x0 && p.x <= O.x1 && p.z >= O.z0 && p.z <= O.z1) return k; } const x = clamp(p.x, -594, 594), z = clamp(p.z, -594, 594); for (const k of ZONE_KEYS) { if (ISLANDS.includes(k)) continue; const Z = ZONES_DEF[k]; if (x >= Z.x0 && x <= Z.x1 && z >= Z.z0 && z <= Z.z1) return k; } return 'gotham'; }
-// no more level-locked gates: every sector is open, each just has a recommended level
+// no more level-locked gates: every sector is open, and each holds its own fixed spread of enemy levels (`lv`) whatever level you are
 const zoneUnlocked = k => true;
+const zoneLv = k => `LV ${ZONES_DEF[k].lv[0]}–${ZONES_DEF[k].lv[1]}`;
+// an enemy's level comes from the place, not from the player: common grunts fill the lower part of the range, the rare heavies the upper part
+function zoneLevel(zk, type) {
+  const [a, b] = ZONES_DEF[zk].lv, row = ZONE_ENEMIES[zk].find(e => e[0] === type), heavy = row && row[1] <= 2, r = Math.random();
+  return Math.round(a + (b - a) * (heavy ? .45 + .55 * r : type ? .85 * r : r));
+}
+// health and damage by level. These used to compound (1.14 and 1.1 per level: x614 health at level 50) while the player's damage grows in a straight line
+const lvlHp = l => 1 + .11 * (l - 1) + .0028 * (l - 1) ** 2, lvlDmg = l => 1 + .12 * (l - 1) + .0012 * (l - 1) ** 2;
 
 const buckets = {};
 const put = (k, g) => { (buckets[k] ||= []).push(g); };
@@ -1122,7 +1165,7 @@ function makePlaza(cx, cz) {
 }
 
 // ---------- tutorial parking garage
-let garageBarrier = null, garageBarrierMeshes = [], policeLights = [], flickerTube = null;
+let garageBarrier = null, garageBarrierMeshes = [], policeLights = [], flickerTube = null, garageLight = null; const garageTubes = [];
 function makeGarage(cx, cz) {
   const x0 = cx - 25, x1 = cx + 25, z0 = cz - 22, z1 = cz + 22, y0 = .25, H = 5.5;
   put('gfloor', uvScale(G_.plane(50, 44, cx, .27, cz), 10, 9));
@@ -1139,15 +1182,10 @@ function makeGarage(cx, cz) {
   }
   put('stripe', uvScale(G_.box(50.9, .35, .1, cx, y0 + H - .25, z0 - .4), 30, 1));
   // fluorescent tubes
-  for (const px of [-18, -6, 6, 18]) for (const pz of [-14, 0, 14]) put('tube', G_.box(.2, .08, 3, cx + px, y0 + H - .06, cz + pz));
+  for (const px of [-18, -6, 6, 18]) for (const pz of [-14, 0, 14]) if (px !== -6 || pz !== -14) { const tb = new THREE.Mesh(bgeo(.2, .08, 3), M.tube); tb.position.set(cx + px, y0 + H - .06, cz + pz); scene.add(tb); garageTubes.push(tb); }
   flickerTube = new THREE.Mesh(new THREE.BoxGeometry(.2, .08, 3), M.tube.clone()); flickerTube.position.set(cx - 6, y0 + H - .06, cz - 14); scene.add(flickerTube);
-  const gl = new THREE.PointLight(0xcfe6ff, 60, 34, 1.4); gl.position.set(cx, y0 + H - 1, cz + 2); scene.add(gl);
-  // sealed basement bulkhead (Lv 50 endgame teaser)
-  put('metal', G_.box(9, 4.8, .5, cx + 6, y0 + 2.4, z1 - .6));
-  put('stripe', uvScale(G_.box(9.2, .5, .1, cx + 6, y0 + .4, z1 - .9), 6, 1));
-  put('stripe', uvScale(G_.box(9.2, .5, .1, cx + 6, y0 + 4.6, z1 - .9), 6, 1));
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: textTex('B1 · SEALED · LV 50'), color: new THREE.Color().setRGB(3, .3, .35), transparent: true, toneMapped: false }));
-  sign.position.set(cx + 6, y0 + 3, z1 - .92); sign.rotation.y = Math.PI; scene.add(sign);
+  const gl = new THREE.PointLight(0xcfe6ff, 60, 34, 1.4); gl.position.set(cx, y0 + H - 1, cz + 2); gl.userData.home = gl.position.clone(); scene.add(gl); garageLight = gl;
+  // the sealed shutter in the back wall, and what is behind it, are built by makeMirror
   // painted parking lines
   for (let i = -4; i <= 4; i++) { put('paint', G_.plane(.15, 6, cx + i * 5, .29, z1 - 4)); }
   // tutorial barrier (police barricades + tape)
@@ -1829,7 +1867,7 @@ function makeGate(k) {
   const coll = alongX ? addCollider(gx - GATE_GAP, -5, gz - 1.5, gx + GATE_GAP, 400, gz + 1.5, 'gate') : addCollider(gx - 1.5, -5, gz - GATE_GAP, gx + 1.5, 400, gz + GATE_GAP, 'gate');
   const ry = Math.atan2(n.x, n.z);
   textPlane(textTex(z.name, { glow: 24 }), 36, 9, zc.clone().multiplyScalar(2.6), gx + n.x * 3, 28, gz + n.z * 3, ry);
-  const texLocked = textTex(`${z.verse} · REACH LV ${z.min}`, { frame: false, size: 64 }), texOpen = textTex(`${z.verse} · OPEN`, { frame: false, size: 64 });
+  const texLocked = textTex(`${z.verse} · REACH LV ${z.min}`, { frame: false, size: 64 }), texOpen = textTex(`${z.verse} · ${zoneLv(k)}`, { frame: false, size: 64 });
   const sub = textPlane(texLocked, 30, 4, C3(3, .5, .6), gx + n.x * 3, 22, gz + n.z * 3, ry);
   textPlane(textTex('GOTHAM CITY', { glow: 24 }), 30, 7.5, C3(2, 1.2, 3.4), gx - n.x * 3, 28, gz - n.z * 3, ry + Math.PI);
   gates.push({ k, barrier, coll, sub, texLocked, texOpen, pos: V(gx, 0, gz), locked: true });
@@ -4200,16 +4238,35 @@ function buildHumanoid(def) {
   if (def.pads) for (const s of [-1, 1]) { add('chest', BP.at(BP.ball(.135, .055, .115), s * (B.sh + .01), .27, 0, 0, 0, s * .28), new THREE.Color(def.pads)); add('chest', BP.at(BP.ball(.1, .03, .09), s * (B.sh + .015), .3, 0, 0, 0, s * .28), new THREE.Color(def.pads).multiplyScalar(.82)); }
   if (def.plates) { for (const s of [-1, 1]) add('chest', BP.at(BP.ball(.12, .07, .1), s * (B.sh - .02), .25, 0), new THREE.Color(def.plates)); add('chest', BP.at(BP.ball(.09, .09, .03), 0, .14, c1 * B.depth), eyeCol, glowing ? .9 : 0); }
   if ((def.boss || def.coat) && !def.helmet && !def.mask && def.weapon !== 'fists') add('hips', BP.shell([[c2 * 1.25, -.5], [c1 * 1.15, -.2], [w * 1.12, .06], [w * 1.05, .12]], B.depth * 1.08, 12), top.clone().multiplyScalar(.75));   // long coat
+  if (def.duster) {
+    // a jacket that hangs straight from chest to hip, and one torn coat tail behind each leg: they ride on the thighs, so the legs always read as two
+    const cc = top.clone().multiplyScalar(.85), hem = [.3, .41, .34, .47, .37, .45, .33];
+    add('hips', BP.shell([[B.hip * 1.07, -.115], [B.hip * 1.1, -.04], [w * 1.22, .09], [w * 1.22, .13]], B.depth * 1.06, 10), top);
+    add('spine', BP.shell([[w * 1.22, -.02], [lerp(w, c0, .6) * 1.14, .09], [c0 * 1.03, .2]], B.depth * 1.04, 10), top);
+    for (const [s, k] of [[-1, 'L'], [1, 'R']]) {
+      const p = [], n = hem.length - 1, at = (i, j, o) => { const a = lerp(1.35, 2.9, i / n), t = j / 3, r = lerp(.101, .13, t) - o; return [s * Math.sin(a) * r, .02 - t * hem[i], Math.cos(a) * r]; };
+      for (const o of [0, .014]) for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
+        const A = at(i, j, o), D = at(i, j + 1, o), R = at(i + 1, j, o), E = at(i + 1, j + 1, o);
+        if ((o > 0) !== (s < 0)) p.push(...A, ...R, ...D, ...R, ...E, ...D); else p.push(...A, ...D, ...R, ...R, ...D, ...E);
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); add('th' + k, g, cc);
+    }
+  }
 
   // --- head and face (head joint at the base of the skull) ---
   const hs = B.head * 1.07;
   add('head', BP.at(BP.ball(.104 * hs, .124 * hs, .114 * hs), 0, .1 * hs, 0), skin);
   add('head', BP.at(BP.ball(.08 * hs, .06 * hs, .085 * hs), 0, .035 * hs, .022), skin);                                                       // jaw
-  if (!masked) {
+  if (def.shade) {
+    // a face lost in shadow: it fades from bare skin at the chin to black under the hair, with the shadow's edge running down in thin strokes
+    for (const g of parts.head) { const p = g.attributes.position, c = g.attributes.color; for (let i = 0; i < p.count; i++) { const k = 1 - clamp((p.getY(i) - .005) / .085, 0, 1), q = .015 + .7 * k * k; c.setXYZ(i, skin.r * q, skin.g * q, skin.b * q); } }
+    for (let i = 0; i < 9; i++) { const x = (i - 4) * .0165 * hs, len = [.05, .03, .06, .035, .045, .028, .062, .034, .048][i]; add('head', BP.at(BP.box(.0045, len, .006), x, .07 * hs - len / 2, (.112 - Math.abs(i - 4) ** 2 * .0016) * hs, .12, 0, (i % 2 ? .12 : -.08)), new THREE.Color(0x050508)); }
+  }
+  if (!masked && !def.faceless && !def.shade) {
     add('head', BP.at(BP.ball(.016, .026, .022), 0, .085 * hs, .114 * hs), skin.clone().multiplyScalar(.92));                               // nose
     for (const s of [-1, 1]) add('head', BP.at(BP.ball(.016, .027, .012), s * .104 * hs, .095 * hs, -.005), skin.clone().multiplyScalar(.9)); // ears
   }
-  for (const s of [-1, 1]) {
+  if (!def.faceless && !def.shade) for (const s of [-1, 1]) {
     if (glowing) add('head', BP.at(BP.ball(.021, .011, .01), s * .04 * hs, .105 * hs, .104 * hs), eyeCol, 1);
     else {
       add('head', BP.at(BP.ball(.019, .012, .008), s * .04 * hs, .105 * hs, .101 * hs), new THREE.Color(0xd8d4cc));
@@ -4222,6 +4279,15 @@ function buildHumanoid(def) {
     add('head', BP.at(BP.ball(.112 * hs, .095 * hs, .121 * hs), 0, .14 * hs, -.012), hairC);
     if (def.hairLong) add('head', BP.at(BP.ball(.108 * hs, .15 * hs, .065), 0, .05 * hs, -.07), hairC);
   }
+  if (def.spikes) {
+    // a mane of cones fanned over the skull, shorter toward the neck; `fringe` lets a few fall over the face
+    const q = def.spikes, sc = new THREE.Color(q.col), eu = new THREE.Euler(), qt = new THREE.Quaternion(), up = V(0, 1, 0), cone = (dir, at, len, r) => { eu.setFromQuaternion(qt.setFromUnitVectors(up, dir)); add('head', BP.at(new THREE.ConeGeometry(r, len, 4), at.x, at.y, at.z, eu.x, eu.y, eu.z), sc); };
+    add('head', BP.at(BP.ball(.112 * hs, .098 * hs, .119 * hs), 0, .14 * hs, -.012), sc);
+    for (let i = 0; i < q.n; i++) { const a = i * 2.4, el = lerp(1.35, .12, (i + .5) / q.n), dir = V(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)); if (dir.z > .5 && dir.y < .6) { dir.z *= -.6; dir.y += .25; } dir.y += .25; dir.normalize(); const len = q.len * (.75 + .5 * Math.abs(Math.sin(i * 7.7))); cone(dir, V(0, .135 * hs, -.01).addScaledVector(dir, .085 * hs + len * .36), len, .04 * hs); }
+    if (q.fringe) for (const [x, len, tx] of [[-.07, .1, -.25], [-.03, .12, -.1], [.012, .095, .12], [.05, .11, .2], [.082, .085, .35]]) cone(V(tx, -1, .28).normalize(), V(x * hs, .175 * hs, .098 * hs), len, .026);
+  }
+  if (def.ears) for (const s of [-1, 1]) add('head', BP.at(new THREE.ConeGeometry(.03, .15, 4), s * .075 * hs, .27 * hs, -.01, 0, 0, -s * .12), top);
+  if (def.horns) for (const s of [-1, 1]) { add('head', BP.at(new THREE.ConeGeometry(.032, .2, 5), s * .1 * hs, .25 * hs, .05, .5, 0, -s * .6), top); add('head', BP.at(new THREE.ConeGeometry(.018, .18, 5), s * .16 * hs, .37 * hs, .04, -.3, 0, -s * .15), top); }
   if (def.beanie) { add('head', BP.at(BP.ball(.118 * hs, .1 * hs, .124 * hs), 0, .155 * hs, -.004), top.clone().multiplyScalar(.7)); add('head', BP.at(BP.cyl(.121 * hs, .123 * hs, .035, 8), 0, .14 * hs, -.004), top.clone().multiplyScalar(.6)); }
   if (def.bald && !masked) add('head', BP.at(BP.ball(.106 * hs, .1 * hs, .116 * hs), 0, .14 * hs, -.004), skin.clone().multiplyScalar(1.04));
   if (def.hat === 'bandana') { const hc = new THREE.Color(def.hatCol ?? 0x9a2020); add('head', BP.at(BP.ball(.127 * hs, .09 * hs, .132 * hs), 0, .15 * hs, -.004), hc); add('head', BP.at(BP.box(.05, .04, .12), 0, .1 * hs, -.15 * hs, .5, 0, 0), hc); }
@@ -4897,7 +4963,7 @@ function animEnemy(e) {
 class Enemy {
   constructor(type, lvl, pos) {
     const d = this.def = EDEF[type]; this.type = type; this.lvl = lvl;
-    const hm = Math.pow(1.14, lvl - 1), dm = Math.pow(1.1, lvl - 1);
+    const hm = lvlHp(lvl), dm = lvlDmg(lvl);
     this.maxHp = this.hp = Math.round(d.hp * hm); this.dmg = d.dmg * dm;
     const hBase = d.prop ? 1.2 : d.vehicle ? 2.2 : d.creature === 'crawler' ? 1.2 : d.creature === 'blob' ? 1.6 : d.creature === 'dog' ? 1.25 : 2.05;
     this.pos = pos.clone(); this.vel = V(); this.radius = d.prop ? .9 : d.vehicle ? (d.vehicle === 'gunship' ? 3 : 2.3) : (d.creature ? .55 : .42) * d.scale; this.height = hBase * d.scale; this.stepH = .45; this.onGround = true;
@@ -4932,6 +4998,7 @@ class Enemy {
   damage(amt, o = {}) {
     if (this.dead) return 0;
     amt = Math.max(1, Math.round(amt * (this.mark > 0 ? 1.35 : 1)));
+    if (this.def.mirror) return mirrorHurt(this, amt, o);
     if (this.yieldAt && !this.yielded && this.hp - amt <= this.maxHp * this.yieldAt) {
       // duel: the opponent concedes instead of dying
       this.hp = Math.round(this.maxHp * this.yieldAt); this.yielded = true; this.state = 'idle'; this.flash = .3;
@@ -4996,6 +5063,7 @@ class Enemy {
     }
   }
   update(dt) {
+    if (this.def.mirror) return mirrorFoe(this, dt);
     if (this.def.prop) { if (this.bandMesh) { scene.remove(this.bandMesh); this.bandMesh = null; } this.bound = 0; if (this.flash > 0) this.flash -= dt; if (this.dead) { this.deadT += dt; return this.deadT > .3; } this.sync(); return false; }
     if (this.slowT > 0) { this.slowT -= dt; dt *= .25; }
     this._dt = dt;
@@ -5248,7 +5316,7 @@ function pickEnemy(zk) {
 function updateSpawner(dt) {
   spawnT -= dt; if (spawnT > 0) return; spawnT = 1.2;
   const where = zoneAt(P.pos);
-  if (!S.tutorialDone || P.dead || where === 'heli' || where === 'garage') return;
+  if (!S.tutorialDone || P.dead || G.mfight || where === 'heli' || where === 'garage') return;
   const zk = zoneKeyAt(P.pos), Z = ZONES_DEF[zk];
   const cap = Math.min(16, 7 + Math.floor(S.level / 2) + (zk === 'gotham' ? 0 : 2));
   const alive = enemies.filter(e => !e.dead).length;
@@ -5261,10 +5329,10 @@ function updateSpawner(dt) {
     if (pointBlocked(V(x, gy + 1, z))) continue;
     const n = Math.min(cap - alive, randi(2, 4));
     for (let k = 0; k < n; k++) {
-      const lvl = clamp(Math.max(Z.min + randi(0, 2), S.level + randi(-1, 1)), 1, 60);
+      const type = pickEnemy(zk), lvl = zoneLevel(zk, type);
       const q = V(x + rand(-3, 3), gy, z + rand(-3, 3));
       if (pointBlocked(V(q.x, gy + 1, q.z))) q.set(x, gy, z);
-      spawnEnemy(pickEnemy(zk), lvl, q);
+      spawnEnemy(type, lvl, q);
     }
     break;
   }
@@ -5311,7 +5379,7 @@ function updateHazards(dt) {
 const allies = [];
 function spawnAlly(pos, o) {
   const style = o.style || 'dog', big = style === 'wolf' ? 3 : 1;
-  const h = style === 'remnant' ? buildHumanoid({ top: [0xb01010], pants: 0xb01010, eyes: [4, 3, .6], scale: 1, weapon: 'none', skin: 0x8a0a0a, cape: undefined }) : style === 'mech' ? buildHumanoid({ top: [0x7a828e], pants: 0x5a626e, eyes: [1.2, 3, 4], scale: .5, weapon: 'none', helmet: 0x7a828e })
+  const h = o.rig ? o.rig : style === 'remnant' ? buildHumanoid({ top: [0xb01010], pants: 0xb01010, eyes: [4, 3, .6], scale: 1, weapon: 'none', skin: 0x8a0a0a, cape: undefined }) : style === 'mech' ? buildHumanoid({ top: [0x7a828e], pants: 0x5a626e, eyes: [1.2, 3, 4], scale: .5, weapon: 'none', helmet: 0x7a828e })
     : buildCreature({ creature: 'dog', skin: style === 'wolf' ? 0xe8e8f0 : allies.length % 2 ? 0xe8e8f0 : 0x16161c, eyes: [2, 2.4, 4], scale: style === 'wolf' ? 3.2 : 1.1 });
   scene.add(h.root);
   allies.push({ h, style, pos: pos.clone(), vel: V(), radius: .45 * big, height: 1.1 * big, stepH: .5, onGround: false, t: o.dur, cd: 0, dmg: o.dmg, walk: 0, yaw: P.yaw + Math.PI, bite: 0 });
@@ -5325,14 +5393,16 @@ function updateAllies(dt) {
     for (const e of enemies) if (!e.dead && e.frozen <= 0) { const d = e.pos.distanceTo(P.pos); if (d < bd && e.pos.distanceTo(a.pos) < 50) { bd = d; target = e; } }
     const goal = target ? target.pos : P.pos.clone().add(V(Math.cos(i * 2 + G.time * .3) * 3, 0, Math.sin(i * 2 + G.time * .3) * 3));
     const to = _a.subVectors(goal, a.pos).setY(0), dist = to.length(); to.normalize();
-    const spd = (a.style === 'mech' ? 9 : a.style === 'remnant' ? 18 : 13) * (target ? 1 : dist > 4 ? .85 : 0);
+    const spd = (a.style === 'mech' ? 9 : a.style === 'remnant' ? 18 : a.style === 'husk' ? 16 : 13) * (target ? 1 : dist > 4 ? .85 : 0);
     a.vel.x = damp(a.vel.x, to.x * spd, 8, dt); a.vel.z = damp(a.vel.z, to.z * spd, 8, dt); a.vel.y -= 30 * dt;
     if (!target && dist > 40) a.pos.copy(P.pos);
     a.pos.addScaledVector(a.vel, dt); collideBody(a, dt);
+    if (a.style === 'husk') { const q = a.pos.clone().add(V(rand(-.3, .3), rand(.1, 1.7), rand(-.3, .3))); if (Math.random() < .09) smokeP.emit({ pos: q, vel: V(0, rand(.4, 1.2), 0), life: .6, size: .22, color: 0x07050a, alpha: .4, cell: FX_CELL.smoke, grow: 1.2, shrink: false, fadeIn: .15 }); else if (Math.random() < .14) glow.emit({ pos: q, vel: V(rand(-.2, .2), rand(.5, 1.3), rand(-.2, .2)), life: .6, size: .03, color: C3(3, .12, .2), cell: FX_CELL.ember, fadeIn: .1 }); }
     if (a.style === 'remnant' && Math.hypot(a.vel.x, a.vel.z) > 4 && Math.random() < .5) afterimage(a.pos.clone(), [4, .8, .2]);
     if (target && dist < 2.2 * (a.style === 'wolf' ? 2 : 1) + target.radius && a.cd <= 0 && (a.style !== 'mech' || a.t < 6.2 || (a.t < 7.2 && a.pos.distanceTo(P.pos) > 5))) {
       if (a.style === 'mech') { explode(a.pos.clone().setY(a.pos.y + .6), 4, a.dmg, C3(3, 2, .6), 16); a.t = 0; }
       else if (a.style === 'remnant') { a.cd = .35; hitEnemy(target, a.dmg, { dir: to, kb: 6, up: 3, stun: .6, fx: C3(4, 3, .6) }); zigzag(a.pos.clone().setY(a.pos.y + 1), target.center.clone(), C3(4, 3, .6), .03, 4, .08); SFX.punch(att(a.pos) * .6); }
+      else if (a.style === 'husk') { a.cd = .55; hitEnemy(target, a.dmg, { dir: to, kb: 5, up: 3, stun: .7, fx: C3(2.6, .12, .18), bonus: q => Math.max(1, (tfBig(q) ? .012 : .26) * q.maxHp / (a.dmg * dmgMult())) }); cutFx(target.center.clone(), 1.8, C3(2.6, .1, .16), { dur: .18 }); SFX.slash(att(a.pos) * .6); }
       else if (a.style === 'wolf') { a.cd = .8; a.bite = 1; aoe(target.pos, 4, a.dmg, 16, 8, { fx: C3(2, 2.4, 4) }); SFX.heavy(att(a.pos)); shake(.2 * att(a.pos)); }
       else { a.cd = .55; a.bite = 1; hitEnemy(target, a.dmg, { dir: to, kb: 6, up: 3, stun: .6, fx: C3(2, 2.4, 4) }); SFX.slash(att(a.pos) * .6); }
     }
@@ -5954,7 +6024,7 @@ function updateEncounters(dt) {
   encT = rand(45, 80);
   const zk = zoneKeyAt(P.pos), Z = ZONES_DEF[zk], alive = enemies.filter(e => !e.dead).length;
   if (alive > 12) { encT = 15; return; }
-  const lvl = clamp(Math.max(Z.min + randi(0, 2), S.level + randi(-1, 1)), 1, 60);
+  const lvl = zoneLevel(zk);
   startEncounter(pick(ZONE_VEH[zk] || ['van']), zk, lvl);
 }
 function startEncounter(kind, zk, lvl) {
@@ -6146,7 +6216,7 @@ function hurtPlayer(dmg, from, kb = 4, up = 2) {
   if (P.buff && P.buff.dr) m *= P.buff.dr;
   m *= 1 - Math.min(.6, gearStat('dr'));
   if (!S.tutorialDone) m *= .5;
-  const d = Math.max(1, Math.round(dmg * m));
+  let d = Math.max(1, Math.round(dmg * m)); if (!P.hero && S.garage.seen && !S.garage.won) d = Math.min(d, Math.ceil(P.maxHp * .25));     // with no file on there is nothing between you and them: no single hit may take more than a quarter
   P.hp -= d; P.lastHurt = G.time; vmJolt(clamp(d / P.maxHp * 5, .35, 1.3));
   const dir = _a.subVectors(P.pos, from).setY(0); if (dir.lengthSq() > 1e-6) dir.normalize();
   const res = P.fx.unstop > 0 || P.buff || heroData().noKb ? 0 : heroData().radius >= .65 ? .35 : 1;
@@ -6170,7 +6240,7 @@ function launchPlayer(c) {
 function cancelMovementAbilities() { P.swing = null; P.grapple = null; P.dash = null; P.flying = 0; P.levitate = 0; P.meteor = null; ropeBeam.visible = false; }
 function killPlayer() {
   if (P.dead) return;
-  P.dead = true; P.hp = 0; G.deathT = 2.6;
+  P.dead = true; P.hp = 0; G.deathT = 2.6; urgeDeath();
   cancelMovementAbilities(); P.beam = 0; P.shield = false; clearHeroState();
   $('death').classList.remove('hidden');
   $('deathsub').textContent = S.tutorialDone ? 'RETURNING TO THE HELICARRIER…' : 'RESTARTING TRAINING…';
@@ -6709,6 +6779,8 @@ function updateVM(dt) {
 // ============================================================ TRANSFORM
 function transform(id) {
   if (P.hero === id) { P.holding = null; return; }
+  if (G.mfight) { P.holding = null; urgeSay('No. Bare hands.', 2.6); SFX.deny(); return; }
+  if (!P.hero && id !== 'trueform') urgeQuiet();
   const ratio = P.hp / P.maxHp;
   cancelMovementAbilities(); P.beam = 0; P.shield = false; P.frenzy = 0; clearHeroState();
   P.hero = id; P.holding = null;
@@ -6797,7 +6869,7 @@ function portalFx(pos, normal, col = C3(3, 1.4, .3)) {
 }
 const KITS = {
   human: {
-    m1() { const s = P.hand ^= 1; vmPunch(s, .22); later(.08, () => melee(2.6, 70, 9, { kb: 5, up: 2 })); },
+    m1() { const s = P.hand ^= 1; vmPunch(s, .22); later(.08, () => { P.fist = true; melee(2.6, 70, 9, { kb: 5, up: 2, bonus: fistBonus }); P.fist = false; }); },
   },
   batman: {
     m1() {
@@ -9921,6 +9993,173 @@ const VERSES = [['MARVEL', '#ff4a3a'], ['DC', '#4a7dff'], ['INVINCIBLE', '#ffd23
 const VERSE_COL = Object.fromEntries(VERSES);
 const HERO_ORDER = ['hulk', 'ironman', 'loki', 'venom', 'strange', 'batman', 'superman', 'cyborg', 'beastboy', 'greenlantern', 'flash', 'invincible', 'omniman', 'rexsplode', 'monstergirl', 'allen', 'yuji', 'maki', 'mechamaru', 'megumi', 'gojo', 'todo', 'ichigo', 'kenpachi', 'byakuya', 'lillebarro', 'aizen', 'luffy', 'zoro', 'sanji', 'law', 'ace', 'goku', 'vegeta', 'piccolo', 'gohan', 'trunks'];
 const HERO_COUNT = HERO_ORDER.length;
+// ---------------------------------------------------------------- THE TRUE FORM
+// Beaten out of the garage mirror, never pulled from a claw. Everything he does takes a share of the target's health, so levels barely matter to him.
+const TF_RED = C3(3, .12, .2), TF_BLACK = 0x07050a;
+const tfBig = e => e.def.boss || e.elite || e.def.vehicle || e.questBoss;
+// hit for at least `share` of a normal enemy's health (`big` for bosses and elites)
+const tfHit = (e, base, share, big, o = {}) => hitEnemy(e, base, Object.assign({ fx: TF_RED, bonus: q => Math.max(1, (tfBig(q) ? big : q.def.slam ? share * .7 : share) * (1 + (P.dread || 0) * .5) * q.maxHp / (base * dmgMult())) }, o));
+// one broad black crescent with a burning edge, thrown forward off the hand. Three shapes cut from the same arc: a deep red body that
+// tears into points along its inner side, the black blade laid over it, and a hot rim along the leading edge
+const arcGeo = (w, out, teeth = 0) => {
+  const n = 18, p = [], A = 1.25, at = i => { const a = lerp(-A, A, i / n), c = Math.max(0, Math.cos(a / A * Math.PI / 2)) ** .75, r1 = 1 + out * c, r0 = 1 + out * c - w * c - (teeth && i % 2 ? teeth * c : 0); return [[Math.sin(a) * r1, Math.cos(a) * r1], [Math.sin(a) * r0, Math.cos(a) * r0]]; };
+  for (let i = 0; i < n; i++) { const [o, q] = at(i), [o2, q2] = at(i + 1); p.push(o[0], o[1], 0, q[0], q[1], 0, o2[0], o2[1], 0, o2[0], o2[1], 0, q[0], q[1], 0, q2[0], q2[1], 0); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g;
+};
+const REND = { tail: arcGeo(.5, .03, .2), blade: arcGeo(.36, -.02), rim: arcGeo(.075, .05) };
+function tfCrescent(side, size = 1, dist = 5.5) {
+  const f = lookDir(), from = eyePos().addScaledVector(f, 1.3).addScaledVector(UP, -.3), g = new THREE.Group(), L = [], lay = (geo, mat, o) => { const m = new THREE.Mesh(geo, mat); m.renderOrder = o; mat.userData.op = mat.opacity; g.add(m); L.push(m); return m; };
+  const tail = lay(REND.tail, solidMat([.62, .008, .03], .85), 5); lay(REND.blade, solidMat([.008, .002, .008], 1), 6); lay(REND.rim, solidMat([3.2, .16, .2], 1), 7);
+  // it comes off the swipe on a slant and opens as it flies
+  g.quaternion.copy(camera.quaternion).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, side * .5))).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-.86, 0, 0))); scene.add(g);
+  anim(.26, k => {
+    const e = 1 - (1 - k) ** 2.2; g.position.copy(from).addScaledVector(f, e * dist); g.scale.setScalar(size * (.9 + e * 1.5)); tail.scale.set(1, 1 - e * .28, 1); tail.position.y = .05 * e; const o = k < .55 ? 1 : 1 - ((k - .55) / .45) ** 1.5; for (const m of L) m.material.opacity = o * m.material.userData.op;
+    for (let i = 0; i < 2; i++) { const a = rand(-1.1, 1.1), p = V(Math.sin(a), Math.cos(a) * rand(.6, .95), 0).applyMatrix4(g.matrixWorld); glow.emit({ pos: p, vel: f.clone().multiplyScalar(-rand(1, 4)).add(V(0, rand(.2, 1), 0)), life: .35, size: .035, color: TF_RED, cell: FX_CELL.ember, fadeIn: .05 }); if (i) smokeP.emit({ pos: p, vel: f.clone().multiplyScalar(3), life: .4, size: .3, color: TF_BLACK, alpha: .5, cell: FX_CELL.smoke, grow: 1.3, shrink: false, fadeIn: .1 }); }
+  }, () => { scene.remove(g); for (const m of L) m.material.dispose(); });
+}
+// someone comes apart: a black burst with a red heart
+function tfBurst(p, k = 1) {
+  surge(p, { r0: .1, r1: .8 * k, n: Math.round(8 * k), speed: 5, size: .8 * k, life: .5, alpha: .8 }); sparks(p.clone().setY(p.y + 1), null, { n: 10, color: TF_RED, speed: 11, spread: 1.4, life: .35, size: .045 });
+  ring(p.clone().setY(p.y + 1), TF_RED, 2.6 * k, .28, flatLook());
+}
+// the ultimate's blast: a fireball that burns black. Red-hot for an instant, then soot, with the column climbing out of it
+function tfRuin(pos, R) {
+  const gy = groundAt(pos.x, pos.z), near = clamp(pos.distanceTo(camera.position) / (R * 2.5 + 2), .3, 1);
+  flare(pos, C3(3, .7, .6).multiplyScalar(near), R * 1.1 * near, .09); glow.emit({ pos, life: .14, size: R * .9, color: C3(2.6, .3, .25).multiplyScalar(near), cell: FX_CELL.glow, shrink: true, fadeIn: .01 });
+  for (let i = 0, n = Math.round(8 + R * 2.4); i < n; i++) {
+    const d = V(rand(-1, 1), rand(-.2, 1.1), rand(-1, 1)).normalize();
+    smokeP.emit({ pos: pos.clone().addScaledVector(d, R * rand(.05, .35)), vel: d.multiplyScalar(R * rand(1.5, 3.2)), life: rand(.35, .75), size: R * rand(.4, .68), color: i % 3 ? C3(1.5, .035, .04) : C3(2.2, .3, .2), color2: C3(.012, .003, .006), alpha: .95 * (.4 + near * .6), cell: FX_CELL.smoke, drag: 3.5, grow: 1.2, shrink: false, spin: rand(-2, 2), fadeIn: .02 });
+  }
+  puff(pos.clone().setY(pos.y + R * .3), { n: Math.round(5 + R * 1.4), color: TF_BLACK, size: R * .75, life: 2.6, rise: 2.8, spread: R * .4, alpha: .8, out: R * .4 });
+  ring(V(pos.x, gy + .35, pos.z), C3(2.2, .06, .1), R * 1.7, .5); dust(V(pos.x, gy, pos.z), { r: R * .7, n: 8, alpha: .4 }); crater(pos, R * .55); shockwave(pos, 1 + R * .25);
+  sparks(pos, V(0, 1, 0), { n: Math.round(10 + R * 3), color: TF_RED, speed: 11 + R * 3, spread: 1.6, life: .6, size: .07 }); chunks(pos, Math.round(3 + R), 8 + R, 0x0c0a0e);
+}
+// a face, off whoever was wearing it: it peels away, tumbles to your hand and crumbles there
+const tfFaceGeo = (() => { const g = new THREE.SphereGeometry(1, 7, 6, .5, Math.PI - 1, .45, Math.PI - .95); g.scale(.115, .155, .1); return g.toNonIndexed(); })(); tfFaceGeo.computeVertexNormals();
+function tfFace(e) {
+  const sk = e.def.skin ?? 0xc9a58a, m = new THREE.Mesh(tfFaceGeo, new THREE.MeshStandardMaterial({ color: sk, emissive: sk, emissiveIntensity: .35, roughness: .8, flatShading: true, side: THREE.DoubleSide })), k0 = clamp((e.height || 1.8) / 1.8, .8, 2.4), from = e.center.clone(); from.y = e.pos.y + (e.height || 1.8) * .92;
+  m.position.copy(from); m.rotation.y = e.yaw; scene.add(m); const spin = V(rand(-4, 4), rand(5, 9), rand(-3, 3)), side = V(-flatLook().z, 0, flatLook().x).multiplyScalar(rand(-1.2, 1.2));
+  anim(.42, k => {
+    const q = k < .25 ? 0 : ((k - .25) / .75) ** 1.7, to = handPos(-1), w = Math.sin(q * Math.PI); m.position.lerpVectors(from, to, q).addScaledVector(side, w).addScaledVector(UP, w * .5 + Math.min(k, .25) * .6); if (k < .25) m.position.addScaledVector(V(Math.sin(e.yaw), 0, Math.cos(e.yaw)), k * 1.4); else { m.rotation.x += spin.x * .016; m.rotation.y += spin.y * .016; m.rotation.z += spin.z * .016; }
+    m.scale.setScalar(lerp(k0 * 1.5, .75, q)); smokeP.emit({ pos: m.position.clone(), vel: V(rand(-.5, .5), rand(0, .6), rand(-.5, .5)), life: .45, size: .22 * k0, color: TF_BLACK, alpha: .75, cell: FX_CELL.smoke, grow: 1.5, shrink: false, fadeIn: .05 }); if (Math.random() < .6) glow.emit({ pos: m.position.clone(), vel: V(rand(-1, 1), rand(0, 1), rand(-1, 1)), life: .4, size: .03, color: TF_RED, cell: FX_CELL.ember, fadeIn: .05 });
+  }, () => { const p = m.position.clone(); scene.remove(m); m.material.dispose(); chunks(p, 7, 2.4, sk); sparks(p, null, { n: 8, color: TF_RED, speed: 3, spread: 1.4, life: .3, size: .02 }); SFX.crash(.15); });
+}
+// enemies drawn as red shapes through the walls while time is held
+const TF_SIL = new THREE.MeshBasicMaterial({ color: C3(1.5, .04, .08), transparent: true, opacity: .75, depthTest: false, depthWrite: false, toneMapped: false });
+function tfSee(e, on) {
+  if (!!e.tfSeen === on) return; e.tfSeen = on;
+  e.h.root.traverse(o => { if (!o.isMesh || o === e.h.blob) return; if (on) { o.userData.tfM = o.material; o.material = TF_SIL; o.renderOrder = 8; } else if (o.userData.tfM) { o.material = o.userData.tfM; o.userData.tfM = null; o.renderOrder = 0; } });
+}
+// a husk: the same body with everything that made it someone taken away
+function tfHusk(e) {
+  const d = e.def, humanoid = !d.creature && !d.vehicle && !d.prop, look = humanoid ? Object.assign({}, d, { top: [0x2a2430], pants: 0x1b1820, skin: 0x1f1a24, hair: d.hair ? 0x0c0a10 : undefined, cape: d.cape ? 0x1a0a10 : undefined, helmet: undefined, mask: undefined, glasses: undefined, cigars: undefined, scouter: undefined, vest: undefined, pads: undefined, boss: undefined, ranged: undefined, weapon: d.ranged ? 'none' : d.weapon, eyes: [.1, .1, .1], faceless: true, scale: Math.min(d.scale || 1, 1.5) }) : Object.assign({}, FACELESS, { top: [0x2a2430], pants: 0x1b1820, skin: 0x1f1a24, boots: 0x100e14 });
+  const husks = allies.filter(a => a.style === 'husk'); if (husks.length >= 3) husks[0].t = 0;
+  spawnAlly(e.pos.clone(), { style: 'husk', dur: 40, dmg: 45, rig: buildHumanoid(look) }); surge(e.pos, { r0: .2, r1: .9, n: 7, speed: 5, size: .5, life: .5, alpha: .7 }); sparks(e.pos.clone().setY(e.pos.y + .3), V(0, 1, 0), { n: 10, color: TF_RED, speed: 6, spread: .8, life: .5, size: .03, grav: -2 });
+}
+VERSE_COL['???'] = '#ff2638';
+const TFS = { marks: [], sev: false, step: null, gone: false };
+defHero('trueform', { name: 'Faceless', verse: '???', type: 'Striker', trait: 'Force', color: '#ff2638', glyph: '?', hp: 3.5, speed: 15, jump: 18, eye: 1.72, radius: .46, noKb: true, secret: true, get dmgMul() { return 1.3 * (1 + (P.dread || 0)); },
+  passive: 'DREAD — enemies freeze the first time you look at them. Every kill heals you and feeds the dread, up to double damage. Press SPACE in the air to fly for as long as you want; tap it twice to drop.', vm: { sleeve: 0x0d0c12, hand: 0x121017, scale: 1.04 } },
+  { m1: ['Rend', .3], m2: ['Sever', 2.5], q: ['No Face', 4], e: ['Black Step', 2.2], r: ['Take It Off', 40] }, {
+  m1() {
+    const s = P.hand ^= 1; vmSwing(s, 'swipe', .26); SFX.whoosh();
+    later(.08, () => { tfCrescent(s ? -1 : 1, 1.15); SFX.slash(1.1); tn({ f: 90, f2: 40, dur: .16, vol: .3 }); for (const e of enemiesNear(P.pos, 7.5)) { const to = V().subVectors(e.center, eyePos()), d = to.length(); if (d < e.radius + 1.2 || to.divideScalar(d).dot(lookDir()) > .5) tfHit(e, 55, .58, .035, { dir: flatLook(), kb: 9, up: 3, heavy: true }); } });
+  },
+  // hold and sweep your eyes over them: everyone you mark is cut at the same instant when you let go
+  m2Down() { TFS.sev = true; TFS.marks.length = 0; P.pose = 'thrust'; tn({ f: 70, f2: 50, dur: .5, type: 'sawtooth', vol: .12 }); },
+  m2Up() {
+    if (!TFS.sev) return; TFS.sev = false; if (P.pose === 'thrust') P.pose = null; const M = TFS.marks.splice(0); vmSwing(1, 'iaido', .3);
+    if (!M.length) { setCd('m2', .4); SFX.whoosh(); return; }
+    setCd('m2', 2.5); G.drainT = .3; hitstop(.06); SFX.slash(1.5); tn({ f: 2400, f2: 300, dur: .3, type: 'triangle', vol: .12 });
+    for (const m of M) {
+      anim(.16, k => { m.ring.material.opacity = .9 * (1 - k); m.ring.scale.setScalar(m.s * (1 - k * .8)); }, () => { scene.remove(m.ring); m.ring.material.dispose(); });
+      const e = m.e; if (e.dead) continue; const c = e.center.clone(), a = rand(-.5, .5); cutFx(c, 4.6, TF_RED, { dur: .34, angle: a, width: .07 });
+      later(.12, () => { if (e.dead) return; tfHit(e, 80, .97, .1, { dir: V().subVectors(e.pos, P.pos), kb: 5, up: 5, stun: 1.2, heavy: true }); tfBurst(e.pos.clone(), .8); });
+    }
+    later(.12, () => { SFX.boom(.5); shake(.25); });
+  },
+  // he takes their face, and what is left gets up and follows you
+  q() {
+    const e = findTarget(34, 16); if (!e || e.def.prop) { SFX.deny(); return .3; }
+    vmSwing(0, 'throw', .34); P.pose = null; tn({ f: 300, f2: 40, dur: .5, type: 'sawtooth', vol: .2 }); nz({ dur: .45, f: 2600, f2: 200, type: 'bandpass', vol: .35 }); e.stun = Math.max(e.stun, 1); e.slowT = Math.max(e.slowT || 0, .5);
+    tfFace(e);
+    later(.14, () => {
+      if (e.dead) return;
+      if (tfBig(e)) { tfHit(e, 90, .15, .15, { dir: flatLook(), kb: 4, up: 2, stun: 2, heavy: true }); tfBurst(e.pos.clone(), 1.2); return; }
+      dmgNum(e.center, 'NO FACE', 'crit'); e.lastHitByPlayer = 0; e.damage(e.hp + 1, {}); e.h.root.visible = false; e.gone = true; tfHusk(e); SFX.boom(.5); shake(.2);
+    });
+  },
+  // hold: the world crawls and you see them through the walls. Let go: you are already behind one of them
+  eDown() { if (TFS.step) return false; TFS.step = { t: 0, k: 0 }; tn({ f: 60, f2: 44, dur: .8, vol: .3 }); nz({ dur: .5, f: 3000, f2: 200, type: 'bandpass', vol: .18 }); return false; },
+  stepEnd() {
+    if (!TFS.step) return; TFS.step = null; P.fovPunch = 0; for (const e of enemies) if (e.tfSeen) tfSee(e, false);
+    const eye = eyePos(), f = lookDir(); let best = null, bs = .9; for (const e of enemies) { if (e.dead || e.def.prop) continue; const to = V().subVectors(e.center, eye), d = to.length(); if (d > 60) continue; const s = to.divideScalar(d).dot(f) - d * .0006; if (s > bs) { bs = s; best = e; } }
+    const from = P.pos.clone(); P.vel.set(0, 0, 0); let to = null;
+    if (best) {
+      const away = V().subVectors(best.pos, P.pos).setY(0); if (away.lengthSq() < .01) away.copy(flatLook()); away.normalize(); const side = V(-away.z, 0, away.x);
+      for (const d of [away, side, side.clone().negate(), away.clone().negate()]) { const p = best.pos.clone().addScaledVector(d, 1.5 + best.radius); if (!pointBlocked(V(p.x, p.y + 1, p.z))) { to = p; break; } }
+    }
+    if (to) { P.pos.copy(to).setY(to.y + .05); P.yaw = Math.atan2(to.x - best.pos.x, to.z - best.pos.z); P.pitch = clamp((best.center.y - eyePos().y) * .4, -.4, .3); }
+    else { const h = rayCast(eye, f, 18, true), L = h ? Math.max(0, h.t - .9) : 18, d = P.flying > 0 ? f : flatLook(); P.pos.addScaledVector(d, L); if (P.pos.y < 0) P.pos.y = 0; }
+    P.iframe = Math.max(P.iframe || 0, .4); for (const p of [from, P.pos]) surge(p, { r0: .1, r1: .8, n: 12, speed: 4, size: .6, life: .5, alpha: .75 });
+    const a = from.setY(from.y + 1.1), b = P.pos.clone().setY(P.pos.y + 1.1), bk = makeBeam(new THREE.Color(.01, .004, .01), .85, false); setBeam(bk, a, b, .16); tempBeams.push({ m: bk, t: .12 }); flashBeam(a, b, C3(2.4, .1, .16), .04, .12); nz({ dur: .18, f: 400, f2: 4000, type: 'bandpass', vol: .4 }); G.drainT = .18;
+    setCd('e', to ? 2.2 : 1.2);
+    if (to) { const e = best; vmSwing(1, 'slash', .24); later(.06, () => { cutFx(e.center.clone(), 2.5, TF_RED, { dur: .24, width: .05, angle: pick([.75, -.75]) }); tfHit(e, 90, .8, .08, { dir: V().subVectors(e.pos, P.pos), kb: 10, up: 4, stun: 1, heavy: true }); SFX.slash(1.4); shake(.2); if (e.dead) P.cds.e = 0; }); }
+  },
+  // the hand goes over your face and comes away with it. The world goes quiet, loses its colour, and everyone in it has a red line through them
+  r() {
+    P.pose = 'unmask'; tn({ f: 44, f2: 30, dur: 1, type: 'sawtooth', vol: .4 }); nz({ dur: .9, f: 200, f2: 1400, type: 'bandpass', vol: .3 }); for (const e of enemies) if (!e.dead && e.pos.distanceTo(P.pos) < 65) e.slowT = 3;
+    channel(.75, { tick: k => { G.drain = Math.max(G.drain || 0, k * .5); P.fovPunch = -12 * k; if (Math.random() < .7) smokeP.emit({ pos: eyePos().addScaledVector(lookDir(), .8).add(V(rand(-.5, .5), rand(-.5, .1), rand(-.5, .5))), vel: V(0, rand(.5, 1.4), 0), life: .5, size: .22, color: TF_BLACK, alpha: .6, cell: FX_CELL.smoke, grow: 1.4, shrink: false, fadeIn: .1 }); },
+      done: () => {
+        P.pose = null; P.fovPunch = 0; vmSwing(1, 'swipe', .3); banner('TAKE IT OFF', ''); G.drainT = 2.9; master(.04, .04); shockwave(eyePos().addScaledVector(lookDir(), 8), 2.6, .7, .8); shake(.5); P.iframe = Math.max(P.iframe || 0, 2.6);
+        const L = enemies.filter(e => !e.dead && !e.def.prop && e.pos.distanceTo(P.pos) < 65).sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos)).slice(0, 40);
+        for (const e of L) { e.slowT = 4; e.stun = Math.max(e.stun, 2); }
+        // a beat with no sound at all, then one line each, then all of them at once
+        L.forEach((e, i) => later(.5 + Math.min(i, 14) * .04, () => { if (e.dead) return; const c = e.center.clone(), m = cutLine(c, 5 + e.height); m.e = e; tn({ f: 1700 + i * 60, dur: .05, type: 'triangle', vol: .9 }); }));
+        later(.5, () => master(.12, .05));
+        later(1.35, () => { master(.55, .05); SFX.boom(1.5); SFX.slash(1.6); shake(.7); hitstop(.08); for (const a of allies) if (a.style === 'husk') a.t = Math.max(a.t, 12); });
+        L.forEach((e, i) => later(1.35 + Math.min(i, 24) * .035, () => { if (e.dead) return; const p = e.pos.clone(); tfHit(e, 260, 1.4, .34, { dir: V().subVectors(e.pos, P.pos), kb: 14, up: 10, stun: 2, heavy: i < 3 }); if (i < 12) { tfRuin(p.clone().setY(p.y + 1), 2.8); SFX.boom(.5 * att(p)); } else tfBurst(p, .8); }));
+      } });
+  },
+  tick(dt) {
+    const now = G.time; P.dread = Math.max(0, (P.dread || 0) - (now - (P.dreadT || -99) > 9 ? dt * .12 : 0));
+    // --- flight: up on a second press of SPACE, down on a quick double tap or by standing on something
+    if (pressed.Space) { if (P.flying > 0) { if (now - (TFS.sp || -9) < .28) { P.flying = 0; TFS.sp = -9; } else TFS.sp = now; } else if (!P.onGround && !P.tumble && !P.dash) { P.flying = 1e9; P.flyCol = C3(1.6, .08, .12); TFS.sp = -9; surge(P.pos, { r0: .2, r1: .9, n: 10, speed: 5, size: .6, life: .45 }); SFX.whoosh(); } }
+    if (P.flying > 0) { TFS.gnd = P.onGround && !K.Space ? (TFS.gnd || 0) + dt : 0; if (TFS.gnd > .35) P.flying = 0; }
+    // --- dread: the first look stops them
+    if ((TFS.look = (TFS.look || 0) - dt) <= 0) { TFS.look = .12; const eye = eyePos(), f = lookDir(); for (const e of enemies) if (!e.dead && !e.dreaded && !tfBig(e) && !e.def.prop) { const to = V().subVectors(e.center, eye), d = to.length(); if (d < 36 && to.divideScalar(d).dot(f) > .93 && lineOfSight(eye, e.center.clone())) { e.dreaded = true; e.stun = Math.max(e.stun, 1.6); e.slowT = Math.max(e.slowT || 0, 1.6); surge(e.pos, { r0: .3, r1: .7, n: 5, speed: 2.4, size: .4, life: .6, alpha: .6 }); } } }
+    // --- sever: marking
+    if (TFS.sev) {
+      if (!mouseR) this.m2Up();
+      else {
+        const eye = eyePos(), f = lookDir();
+        if (TFS.marks.length < 12) for (const e of enemies) { if (e.dead || e.def.prop || TFS.marks.some(m => m.e === e)) continue; const to = V().subVectors(e.center, eye), d = to.length(); if (d > 55 || to.divideScalar(d).dot(f) < .972 || !lineOfSight(eye, e.center.clone())) continue; const r = new THREE.Mesh(tfMarkGeo, new THREE.MeshBasicMaterial({ color: C3(2.6, .1, .15), transparent: true, opacity: .9, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); r.renderOrder = 9; scene.add(r); TFS.marks.push({ e, ring: r, s: (e.height || 1.8) * .42, t: now, a: rand(0, 6) }); tn({ f: 500 + TFS.marks.length * 90, dur: .07, type: 'triangle', vol: .14 }); if (TFS.marks.length >= 12) break; }
+        for (const m of TFS.marks) { m.ring.visible = !m.e.dead; m.ring.position.copy(m.e.center); m.ring.quaternion.copy(camera.quaternion); m.ring.rotateZ(m.a + now * .6); m.ring.scale.setScalar(m.s * (1 + Math.max(0, .18 - (now - m.t)) * 6)); }
+      }
+    }
+    // --- black step: holding
+    if (TFS.step) {
+      const s = TFS.step; s.t += dt; P.fovPunch = damp(P.fovPunch || 0, -10, 8, dt); G.drain = Math.max(G.drain || 0, Math.min(.45, s.t * 2));
+      for (const e of enemies) { const near = !e.dead && !e.def.prop && e.pos.distanceTo(P.pos) < 60; if (near) e.slowT = Math.max(e.slowT || 0, .15); tfSee(e, near); }
+      if (!K.KeyE || s.t > 2.5) this.stepEnd();
+    }
+  },
+  onKill(e) { P.dread = Math.min(1, (P.dread || 0) + .08); P.dreadT = G.time; healPlayer(P.maxHp * .05); if (e.tfSeen) tfSee(e, false); if (!e.gone) surge(e.pos, { r0: .1, r1: .5, n: 6, speed: 4, size: .5, life: .5, alpha: .7 }); },
+  onHurt() { return .65; },
+  onExit() { P.dread = 0; TFS.sev = false; for (const m of TFS.marks.splice(0)) { scene.remove(m.ring); m.ring.material.dispose(); } if (TFS.step) { TFS.step = null; P.fovPunch = 0; } for (const e of enemies) if (e.tfSeen) tfSee(e, false); master(.55); },
+  hud() { const n = allies.filter(a => a.style === 'husk').length; return `<div class="pot" style="--c:#ff2638">DREAD +${Math.round((P.dread || 0) * 100)}%</div>` + (n ? `<div class="pot" style="--c:#8a1a24">HUSKS ${n}/3</div>` : ''); },
+});
+// a broken thin ring with one line through it: who gets cut
+const tfMarkGeo = (() => { const a = new THREE.RingGeometry(.94, 1, 22, 1, .25, 2.5), b = new THREE.RingGeometry(.94, 1, 22, 1, .25 + Math.PI, 2.5), c = new THREE.PlaneGeometry(2.5, .035); const g = mergeGeometries([a, b, c]); return g; })();
+// a hanging red line that waits, then goes thin
+function cutLine(c, len) {
+  const m = new THREE.Mesh(cutGeo, new THREE.MeshBasicMaterial({ color: C3(3.4, .14, .2), transparent: true, opacity: 1, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })); m.renderOrder = 9; const a = rand(-.7, .7); m.position.copy(c); scene.add(m);
+  anim(1.05, k => { m.quaternion.copy(camera.quaternion); m.rotateZ(a); m.scale.set(len * Math.min(1, k * 9), k < .75 ? .05 : .05 * (1 - (k - .75) * 4) + .004, 1); }, () => { scene.remove(m); m.material.dispose(); }); return m;
+}
+VM_IDLE.trueform = () => { if (Math.random() < .22) smokeP.emit({ pos: handPos(Math.random() < .5 ? -1 : 1), vel: V(rand(-.2, .2), rand(.3, .9), rand(-.2, .2)), life: .7, size: .1, color: TF_BLACK, alpha: .6, cell: FX_CELL.smoke, grow: 1.6, shrink: false, fadeIn: .15 }); if (Math.random() < .05) glow.emit({ pos: handPos(Math.random() < .5 ? -1 : 1), vel: V(rand(-.2, .2), rand(.4, .9), 0), life: .6, size: .014, color: TF_RED, cell: FX_CELL.ember, fadeIn: .2 }); };
+FLY_STYLE.trueform = 'lev';
+POSES.unmask = Object.assign([[.02, -.2, .04, .4], [-.27, .3, .1, 1.05, .35, .15]], { quiver: .004 });
+
 // hotbar loadout: keys 1-6 hold whichever heroes you put in these slots
 if (!Array.isArray(S.hotbar) || S.hotbar.length !== 6) S.hotbar = [null, null, null, null, null, null];
 function syncHotbar() {
@@ -9977,7 +10216,7 @@ function setCd(slot, base) { const cd = base * (slot === 'm1' ? 1 : cdMult()) * 
 function useAbility(slot) {
   if (P.dead || P.rewind || P.channel) return;
   const id = P.hero || 'human', kit = KITS[id];
-  if (slot === 'e' && (P.flying > 0 || P.levitate > 0)) { P.flying = 0; P.levitate = 0; P.autoFly = false; return; }
+  if (slot === 'e' && (P.flying > 0 || P.levitate > 0) && P.hero !== 'trueform') { P.flying = 0; P.levitate = 0; P.autoFly = false; return; }
   if (slot === 'm1' && P.dome) return;
   const over = slot === 'm1' && P.buff && P.buff.m1;
   const fn = over ? P.buff.m1 : slot === 'e' && kit.eDown ? kit.eDown : kit[slot];
@@ -10349,7 +10588,7 @@ function updateHUD(dt) {
     const cd = P.cds[s], p = cd > 0 ? cd / P.cdMax[s] : 0;
     el.querySelector('.cd').style.setProperty('--p', p);
     el.querySelector('.t').textContent = cd > .5 && s !== 'm1' ? Math.ceil(cd) : '';
-    const active = (s === 'e' && (P.flying > 0 || P.levitate > 0 || P.swing || P.invis > 0 || P.rewind)) || (s === 'r' && (P.beam > 0 || P.frenzy > 0 || G.timeStop > 0 || P.drones.length)) || (s === 'm2' && P.shield) || (s === 'q' && (P.dash || P.grapple));
+    const active = (s === 'e' && ((P.flying > 0 && P.flying < 1e6) || P.levitate > 0 || P.swing || P.invis > 0 || P.rewind)) || (s === 'r' && (P.beam > 0 || P.frenzy > 0 || G.timeStop > 0 || P.drones.length)) || (s === 'm2' && P.shield) || (s === 'q' && (P.dash || P.grapple));
     el.classList.toggle('active', !!active); el.classList.toggle('ready', !el.classList.contains('locked') && cd <= 0);
   }
   if (crossT > 0) { crossT -= dt; if (crossT <= 0) $('crosshair').classList.remove('hit'); }
@@ -10357,7 +10596,7 @@ function updateHUD(dt) {
   const PN = { xp: ['2× XP', '#6cf0ff'], coins: ['2× COINS', '#ffc94a'], dmg: ['2× DAMAGE', '#ff3b5c'] };
   for (const k in S.active) if (S.active[k] > 0) ph += `<div class="pot" style="--c:${PN[k][1]}">${PN[k][0]} ${Math.ceil(S.active[k])}s</div>`;
   if (P.invis > 0) ph += `<div class="pot" style="--c:#8fa0d0">VANISHED ${Math.ceil(P.invis)}s</div>`;
-  if (P.flying > 0) ph += `<div class="pot" style="--c:#ff4a3a">FLIGHT ${Math.ceil(P.flying)}s</div>`;
+  if (P.flying > 0) ph += `<div class="pot" style="--c:#ff4a3a">FLIGHT ${P.flying > 1e6 ? '∞' : Math.ceil(P.flying) + 's'}</div>`;
   if (P.levitate > 0) ph += `<div class="pot" style="--c:#ff9a2a">LEVITATE ${Math.ceil(P.levitate)}s</div>`;
   if (P.frenzy > 0) ph += `<div class="pot" style="--c:#e6e6f5">FRENZY ${Math.ceil(P.frenzy)}s</div>`;
   if (G.timeStop > 0) ph += `<div class="pot" style="--c:#35d49a">TIME STOP ${Math.ceil(G.timeStop)}s</div>`;
@@ -10413,7 +10652,7 @@ function gainXP(n, pos) {
   }
 }
 function onEnemyKilled(e, o) {
-  S.kills++;
+  S.kills++; if (P.fist) urgeKill(e);
   if (P.buff && P.buff.killExtend) P.buff.t += P.buff.killExtend;
   gainXP(e.def.xp * (1 + (e.lvl - 1) * .12), e.center);
   if (e.def.coins) dropCoins(e.center.clone(), e.def.coins * (1 + (e.lvl - 1) * .1));
@@ -10518,6 +10757,584 @@ function updateTutorial(dt) {
   if (tutorial.step === 1 && P.hero) { tutorial.step = 2; }
 }
 
+// ============================================================ THE GARAGE
+// Behind the sealed shutter there is only a mirror. At level 50 it starts to pull. What it shows you, and what it wants, plays out below:
+// the cutscene, the urge (300 kills with bare hands), the fight with the one in the glass, and the true form he was hiding.
+// S.garage = { seen: the cutscene has played, urge: bare-handed kills so far, won: the one in the mirror has been beaten }
+const URGE_MAX = 300, URGE_LVL = 20, URGE_CP = 100;
+const MX = GAR.x + 6, MZ = GAR.z + 22 - .46, MY = .25;                // the mirror: centre line, plane, floor
+const FACELESS = { faceless: true, top: [0x4a4c55], pants: 0x33353d, skin: 0x8a8d97, eyes: [.1, .1, .1], scale: 1, weapon: 'none', build: 'athletic', boots: 0x26272d };
+const TRUE_LOOK = { shade: true, top: [0x141319], pants: 0x24222c, skin: 0xb9b2ae, eyes: [.1, .1, .1], scale: 1.03, weapon: 'none', build: 'athletic', duster: true, jacket: true, gloves: true, boots: 0x09090c, spikes: { n: 17, len: .13, col: 0x08080b, fringe: true } };
+EDEF.faceless = Object.assign({ name: '???', hp: 1000, dmg: 0, speed: 8, range: 2, cd: 1, wind: .4, xp: 0, coins: 0, mirror: true }, TRUE_LOOK);
+const garageOn = () => S.level >= MAX_LEVEL && S.tutorialDone;
+const tugOn = () => garageOn() && !S.garage.seen;
+const urgeOn = () => S.garage.seen && !S.garage.won;
+const inGarage = () => zoneAt(P.pos) === 'garage';
+const spiky = (n, len) => ({ n, len, col: 1 });
+
+// what each hero's outline adds to the plain body underneath it
+const OUTLINE = {
+  batman: { cape: 1, ears: true }, hellbat: { cape: 1, ears: true, build: 'heavy' }, superman: { cape: 1 }, omniman: { cape: 1 }, piccolo: { cape: 1, turban: true }, strange: { cape: 1 },
+  loki: { cape: 1, horns: true }, hulk: { build: 'heavy', wide: 1.3 }, worldbreaker: { build: 'heavy', wide: 1.4 }, venom: { build: 'heavy', wide: 1.15 }, kinginblack: { build: 'heavy', wide: 1.2, cape: 1 },
+  monstergirl: { build: 'heavy', wide: 1.2 }, allen: { build: 'heavy', wide: 1.12 }, mahoraga: { build: 'heavy', wide: 1.25 }, cyborg: { build: 'heavy', wide: 1.1 }, luffy: { hat: 'straw' }, ace: { hat: 'cowboy' }, law: { hat: 'cap' },
+  gear5: { spikes: spiky(14, .16) }, goku: { spikes: spiky(14, .17) }, ssjgoku: { spikes: spiky(16, .22) }, vegeta: { spikes: spiky(14, .24) }, gohan: { spikes: spiky(12, .12) }, trunks: { hair: 1, hairLong: true },
+  ichigo: { spikes: spiky(12, .12), coat: true }, vastolorde: { horns: true, hair: 1, hairLong: true, coat: true }, kenpachi: { spikes: spiky(16, .2), coat: true }, byakuya: { hair: 1, hairLong: true, coat: true }, aizen: { coat: true, hair: 1 },
+  gojo: { spikes: spiky(12, .1) }, megumi: { spikes: spiky(14, .13) }, yuji: { spikes: spiky(10, .07) }, todo: { build: 'heavy', wide: 1.1 }, zoro: { coat: true, spikes: spiky(9, .06) }, sanji: { hair: 1, coat: true },
+};
+// an eye as nothing but its glint: four long points with hollow sides
+const gleamShape = (() => {
+  const g = new THREE.BufferGeometry(), p = [], tip = [[0, 1], [1.25, 0], [0, -1], [-1.25, 0]], m = .16;
+  for (let i = 0; i < 4; i++) { const a = tip[i], b = tip[(i + 1) % 4], q = [Math.sign(a[0] + b[0]) * m, Math.sign(a[1] + b[1]) * m]; p.push(0, 0, 0, a[0], a[1], 0, q[0], q[1], 0, 0, 0, 0, q[0], q[1], 0, b[0], b[1], 0); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); return g;
+})();
+// two uneven glints in the dark of a face: the left eye wide open, the right one lower and smaller
+function addGleams(rig, k = 1) {
+  const g = new THREE.Group(), mats = [], mat = (o, op) => { const m = new THREE.MeshBasicMaterial(Object.assign({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, opacity: op }, o)); m.userData.op = op; mats.push(m); return m; };
+  for (const [x, y, s, r] of [[-.043, .118, .052, -.12], [.045, .108, .036, .16]]) {
+    const put1 = (geo, m, sc, z, order) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, .138 + z); o.rotation.z = r; o.scale.setScalar(o.userData.s = s * k * sc); o.renderOrder = order; g.add(o); };
+    put1(new THREE.PlaneGeometry(1, 1), mat({ map: radialTex, color: C3(.8, .02, .04), blending: THREE.AdditiveBlending }, .5), 2.1, -.006, 6);
+    put1(gleamShape, mat({ color: C3(2.6, .05, .1) }, 1), 1, 0, 7); put1(gleamShape, mat({ color: C3(4.2, 3, 2.9) }, 1), .52, .004, 8);
+  }
+  g.userData.set = v => { g.visible = v > .01; for (const m of mats) m.opacity = v * m.userData.op; };
+  g.userData.far = d => { for (const o of g.children) o.scale.setScalar(o.userData.s * clamp(d / 4, 1, 3.4)); };          // from across a dark room they are all you see of him
+  rig.j.head.add(g); rig.gleams = g; return g;
+}
+// a glowing hull around a body: every part pushed out along its smoothed normals and drawn inside-out, so only the rim shows
+function buildShell(def, col) {
+  const h = buildHumanoid(def), mat = new THREE.ShaderMaterial({
+    uniforms: { col: { value: new THREE.Color(col).multiplyScalar(2.1) }, op: { value: 1 }, t: { value: 0 }, w: { value: .035 } }, transparent: true, depthWrite: false, side: THREE.BackSide, blending: THREE.AdditiveBlending,
+    vertexShader: 'uniform float w, t; varying float vY; void main(){ vec4 p = modelMatrix * vec4(position + normal * w * (1. + .35 * sin(t * 23. + position.y * 60.)), 1.); vY = p.y; gl_Position = projectionMatrix * viewMatrix * p; }',
+    fragmentShader: 'uniform vec3 col; uniform float op, t; varying float vY; float h(float x){ return fract(sin(x * 91.7) * 4373.1); } void main(){ float band = h(floor(vY * 26.) + floor(t * 17.)); if (band < .12) discard; gl_FragColor = vec4(col * op * (.55 + .6 * band), 1.); }',
+  });
+  h.root.traverse(o => {
+    if (!o.isMesh || o === h.blob) return;
+    const g = o.geometry.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+    const s = mergeVertices(g, 1e-3); s.computeVertexNormals(); s.userData.lp = true; o.geometry = s; o.material = mat; o.renderOrder = 4;
+  });
+  h.blob.visible = false; h.shellMat = mat; return h;
+}
+
+// --- the mirror itself ---
+// The player has no body, so a figure stands in for them on layer 1, which only the mirror's camera can see.
+const MIR = { ready: false, rig: null, kind: '', shell: null, shellId: '', door: 0, pose: null, w: 0, figYaw: null, figPos: null, red: 0, rip: 0, dim: 1, outline: 1, gleam: 0, lit: 1, off: 0, glow: 0, tubes: [], rw: 0 };
+const MIRROR_SHADER = {
+  name: 'GarageMirror',
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, t: { value: 0 }, rip: { value: 0 }, rc: { value: new THREE.Vector2(0, -.75) }, red: { value: 0 }, dim: { value: 1 }, size: { value: new THREE.Vector2(4.3, 2.25) } },
+  vertexShader: 'uniform mat4 textureMatrix; varying vec4 vUv; varying vec2 vP; void main(){ vUv = textureMatrix * vec4(position, 1.); vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float t, rip, red, dim; uniform vec2 rc, size; varying vec4 vUv; varying vec2 vP;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }
+    void main(){
+      vec2 uv = vUv.xy / vUv.w, d = vP - rc; float r = length(d) + 1e-4;
+      uv += d / r * sin(r * 16. - t * 11.) * exp(-r * 1.1) * rip * .028;
+      vec3 c = texture2D(tDiffuse, uv).rgb; c = vec3(c.r >= 0. ? min(c.r, 6.) : 0., c.g >= 0. ? min(c.g, 6.) : 0., c.b >= 0. ? min(c.b, 6.) : 0.) * vec3(.84, .92, .98) * dim;      // a bad far pixel would otherwise bloom over everything
+      vec2 e = size - abs(vP); float edge = smoothstep(0., .9, min(e.x, e.y));
+      c *= mix(.22, 1., edge);
+      float smear = h(floor(vP * vec2(3., 46.))) * .5 + h(floor(vP * vec2(9., 7.))) * .5;            // old glass that nobody has wiped
+      c += vec3(.010, .013, .018) * smear * (1.4 - edge) * dim;
+      float l = dot(c, vec3(.35, .5, .15)); c = mix(c, vec3(l * 2.1 + .05, l * .12, l * .14), red);
+      gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
+};
+function makeMirror(cx, cz) {
+  const y0 = MY, z1 = cz + 22, dark = new THREE.MeshStandardMaterial({ color: 0x17181d, metalness: .7, roughness: .45, flatShading: true }), steel = new THREE.MeshStandardMaterial({ color: 0x4d525c, metalness: .75, roughness: .5, flatShading: true });
+  MIR.tubes = garageTubes.slice().sort((a, b) => a.position.z - b.position.z);
+  // the shutter: eight slats that ride up into a housing over the opening
+  const door = MIR.doorG = new THREE.Group(); scene.add(door);
+  for (let i = 0; i < 8; i++) {
+    const y = y0 + .3 + i * .6, m = new THREE.Mesh(lowpoly(new THREE.BoxGeometry(9, .59, .2, 9, 1, 1), .012), steel); m.position.set(MX, y, z1 - .72); m.userData.y0 = y; door.add(m);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(9, .06, .08), dark); lip.position.set(0, -.27, -.13); m.add(lip);
+    if (i === 0 || i === 7) { const s = new THREE.Mesh(uvScale(new THREE.BoxGeometry(9, .42, .03), 6, 1), M.stripe); s.position.z = -.12; m.add(s); }
+  }
+  for (const [w, h, d, x, y] of [[10, .8, .8, 0, 5.1], [.35, 4.8, .6, -4.65, 2.4], [.35, 4.8, .6, 4.65, 2.4]]) { const m = new THREE.Mesh(lowpoly(new THREE.BoxGeometry(w, h, d, 4, 2, 1), .02), dark); m.position.set(MX + x, y0 + y, z1 - .68); scene.add(m); }
+  const sign = MIR.sign = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: textTex('B1 · SEALED · LV 50', { size: 72 }), color: new THREE.Color().setRGB(1.7, .16, .2), transparent: true, toneMapped: false }));
+  sign.position.set(MX, y0 + 3, z1 - .99); sign.rotation.y = Math.PI; scene.add(sign);
+  // the glass fills the opening: no hallway behind it, no room
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(8.7, 4.6), new THREE.MeshBasicMaterial({ color: 0x040407 })); back.position.set(MX, y0 + 2.3, MZ + .012); back.rotation.y = Math.PI; scene.add(back);
+  const mir = MIR.glass = new Reflector(new THREE.PlaneGeometry(8.6, 4.5), { textureWidth: 1280, textureHeight: 670, clipBias: .002, shader: MIRROR_SHADER, multisample: 2 });
+  mir.position.set(MX, y0 + 2.3, MZ); mir.rotation.y = Math.PI; mir.camera.layers.enable(1); mir.visible = false; scene.add(mir);
+  const render = mir.onBeforeRender;
+  mir.onBeforeRender = (r, s, c) => {
+    if (c !== camera) return;
+    if (S.settings.low && !G.cine && (MIR.skip = !MIR.skip)) return;                 // low graphics: the reflection refreshes every other frame
+    const off = [VM.root, CA.root, rain].filter(o => o && o.visible); for (const o of off) o.visible = false;      // your own arms never show in it
+    render.call(mir, r, s, c);
+    for (const o of off) o.visible = true;
+  };
+  const frame = (w, h, x, y) => { const m = new THREE.Mesh(lowpoly(new THREE.BoxGeometry(w, h, .14, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), 1), .03), dark); m.position.set(MX + x, y0 + 2.3 + y, MZ + .02); scene.add(m); };
+  frame(8.9, .16, 0, 2.3); frame(8.9, .16, 0, -2.28); frame(.16, 4.7, -4.35, 0); frame(.16, 4.7, 4.35, 0);
+  const white = MIR.white = new THREE.Mesh(new THREE.PlaneGeometry(8.7, 4.6), new THREE.MeshBasicMaterial({ color: C3(1.9, 2, 2.1), toneMapped: false, fog: false })); white.position.set(MX, y0 + 2.3, MZ - .05); white.rotation.y = Math.PI; white.visible = false; scene.add(white);
+  // the way out, swallowed by the dark while the one in the glass is loose
+  const veil = MIR.veil = new THREE.Mesh(new THREE.PlaneGeometry(50, 6), new THREE.MeshBasicMaterial({ color: 0x030206, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false })); veil.position.set(cx, y0 + 2.9, cz - 22.4); veil.visible = false; scene.add(veil);
+  MIR.ready = true; setDoor(0);
+}
+function setDoor(k) {
+  MIR.door = k; const lift = k * 4.82, top = MY + 5;
+  for (const m of MIR.doorG.children) { const y = m.userData.y0 + lift; m.position.y = Math.min(y, top + .4); m.visible = y < top; }
+  if (k > .02) MIR.sign.visible = false;
+}
+// the ceiling tubes can go out one by one, from the street end towards the door; the room's one real light follows them,
+// and a scene can borrow it: the glare behind the shutter, a pool of light in front of the glass, the red behind him
+function setTubes(n) { MIR.off = n; MIR.tubes.forEach((t, i) => t.visible = i >= n); MIR.lit = 1 - n / MIR.tubes.length; if (!(MIR.glow > 0)) garageLight.intensity = 60 * (.1 + .9 * MIR.lit); }
+function lamp(k, y = 1.6, d = 1.4, col = 0xeaf2ff) {
+  const g = garageLight; MIR.glow = k;
+  if (k > 0) { g.position.set(MX, MY + y, MZ - d); g.color.set(col); g.intensity = k; } else { g.position.copy(g.userData.home); g.color.set(0xcfe6ff); setTubes(MIR.off); }
+}
+function mirrorRig(kind) {
+  if (MIR.kind === kind) return MIR.rig;
+  MIR.rigs ||= {};
+  if (MIR.rig) MIR.rig.root.visible = false;
+  let h = MIR.rigs[kind];
+  if (!h) { h = MIR.rigs[kind] = buildHumanoid(kind === 'true' ? TRUE_LOOK : FACELESS); addGleams(h, kind === 'true' ? 1.15 : .8); h.root.traverse(o => o.layers.set(1)); h.blob.visible = false; scene.add(h.root); }
+  if (MIR.rig) { h.anim.x.set(MIR.rig.anim.x); h.anim.v.set(MIR.rig.anim.v); h.anim.phase = MIR.rig.anim.phase; }
+  MIR.rig = h; MIR.kind = kind; return h;
+}
+function mirrorShell(id) {
+  if (MIR.shellId === id) return;
+  if (MIR.shell) { scene.remove(MIR.shell.root); disposeLP(MIR.shell.root); MIR.shell.shellMat.dispose(); MIR.shell = null; }
+  MIR.shellId = id; if (!id) return;
+  const o = OUTLINE[id] || {}, H = HEROES[id], s = buildShell(Object.assign({}, FACELESS, o), H.color); s.wide = o.wide || 1; s.tall = clamp(H.eye / 1.72, .97, 1.22);
+  s.root.traverse(q => q.layers.set(1)); scene.add(s.root); MIR.shell = s;
+}
+// arm and head poses laid over the walking body for the scripted beats (the rig's L arm is the one on your right in the glass)
+const FIG = {
+  shield: { shL: [-1.85, .35, .5], elL: [-1.35, 0, 0], head: [.25, .2, 0] }, wave: { shL: [-2.25, 0, -.55], elL: [-.75, 0, -.35], wave: 1 },
+  palms: { shR: [-.75, 0, -.1], shL: [-.75, 0, .1], elR: [-1.35, 0, 0], elL: [-1.35, 0, 0], head: [.62, 0, 0] }, fist: { shR: [-.35, 0, .05], elR: [-.5, 0, 0], shL: [-.95, 0, .12], elL: [-1.5, 0, 0], head: [.5, 0, 0] },
+  dead: { shR: [.02, 0, .06], shL: [.02, 0, -.06], elR: [-.12, 0, 0], elL: [-.12, 0, 0], head: [.06, 0, 0], neck: [0, 0, 0], spine: [.02, 0, 0] },
+  loom: { shR: [.1, 0, .2], shL: [.1, 0, -.2], elR: [-.35, 0, 0], elL: [-.35, 0, 0], spine: [.16, 0, 0], head: [.1, .1, .22] },
+  flinch: { shR: [-1.5, -.4, -.2], shL: [-1.5, .4, .2], elR: [-1.7, 0, 0], elL: [-1.7, 0, 0], spine: [-.2, 0, 0], head: [-.1, .3, 0] },
+  offer: { shL: [-1.2, 0, -.1], elL: [-.35, 0, 0], head: [.05, 0, .1] }, palm: { shL: [-1.3, 0, .05], elL: [-.55, 0, 0] },
+};
+function overPose(h, name, w, t) {
+  const p = FIG[name]; if (!p || w < .01) return;
+  for (const j in p) { if (j === 'wave') continue; const r = h.j[j].rotation, v = p[j]; r.x = lerp(r.x, v[0], w); r.y = lerp(r.y, v[1], w); r.z = lerp(r.z, v[2], w); }
+  if (p.wave) h.j.elL.rotation.z += Math.sin(t * 9) * .45 * w;
+}
+function updateMirror(dt) {
+  if (!MIR.ready) return;
+  if (!G.cine && S.garage.seen && MIR.door < 1) setDoor(1);
+  const g = MIR.glass, live = MIR.door > .001 && !MIR.white.visible && (!!G.cine || (P.pos.distanceTo(g.position) < 48 && P.pos.y < 9 && P.pos.z < MZ)), rw = S.settings.low ? 640 : 1280;
+  if (MIR.rw !== rw) { MIR.rw = rw; g.getRenderTarget().setSize(rw, Math.round(rw * .523)); }
+  g.visible = live; if (!live) { if (MIR.rig) MIR.rig.root.visible = false; if (MIR.shell) MIR.shell.root.visible = false; return; }
+  const u = g.material.uniforms; u.t.value = G.time % 100; u.rip.value = MIR.rip; u.red.value = MIR.red; u.dim.value = MIR.dim;
+  const kind = MIR.force || (S.garage.won ? 'true' : 'blank'), h = mirrorRig(kind), hide = MIR.hide || (G.mfight && !G.cine);
+  mirrorShell((G.cine ? MIR.worn : P.hero && P.hero !== 'trueform' ? P.hero : '') || '');
+  const spd = MIR.figPos ? 0 : Math.hypot(P.vel.x, P.vel.z), pos = MIR.figPos || P.pos, yaw = MIR.figYaw ?? P.yaw + Math.PI;
+  MIR.w = damp(MIR.w, MIR.pose ? 1 : 0, 9, dt); if (MIR.pose) MIR.lastPose = MIR.pose;
+  const q = G.cine ? 0 : Math.max(VM.punch[0], VM.punch[1], VM.sw[0] ? 1 - VM.sw[0].t : 0, VM.sw[1] ? 1 - VM.sw[1].t : 0);
+  if (q > (MIR.lastQ || 0) + .3) MIR.style = pick(['jab', 'hook', 'uppercut']); MIR.lastQ = q;
+  for (const r of [h, MIR.shell]) {
+    if (!r) continue;
+    r.root.visible = !hide; r.root.position.copy(pos); r.root.rotation.y = yaw; if (r !== h) { r.anim.seed = h.anim.seed; r.anim.p = h.anim.p; r.anim.phase = h.anim.phase; r.anim.t = h.anim.t; r.anim.bob = h.anim.bob; }
+    const A = r.anim, inp = A.inp; inp.spd = spd; inp.k = 0; inp.mode = 'move'; inp.guard = false;
+    if (!G.cine && !MIR.pose) {
+      if (q > .02) { A.style = MIR.style || 'jab'; inp.mode = 'strike'; inp.k = 1 - q; } else if (!P.onGround) inp.mode = 'fly';
+      inp.guard = G.time - (MIR.hitT || -9) < 2.5; if (q > .02) MIR.hitT = G.time;
+    }
+    poseBody(r, inp, dt); overPose(r, MIR.lastPose, MIR.w, G.time);
+    if (!MIR.pose && !MIR.figPos) r.j.head.rotation.x -= clamp(P.pitch, -.9, .9) * .8;
+  }
+  h.root.scale.setScalar(kind === 'true' ? TRUE_LOOK.scale : .97);
+  h.gleams.userData.set(Math.max(MIR.gleam, G.cine ? 0 : kind === 'true' ? 1 : urgeOn() && !P.hero ? (S.garage.urge / URGE_MAX) ** 1.5 * .8 * (Math.sin(G.time * 3.1) > .2 ? 1 : .55) : 0));
+  if (MIR.shell) {
+    // the outline never quite holds: it buzzes, drops out, comes back
+    const s = MIR.shell, n = Math.sin(G.time * 13) * Math.sin(G.time * 7.3) + Math.sin(G.time * 31) * .4; s.root.scale.set(.97 * s.wide, .97 * s.tall, .97 * s.wide);
+    s.shellMat.uniforms.t.value = G.time % 50; s.shellMat.uniforms.op.value = MIR.outline * (n > -.55 ? .55 + .25 * Math.sin(G.time * 19) : .05); if (MIR.outline < .01) s.root.visible = false;
+  }
+}
+
+// ---------------------------------------------------------------- CUTSCENES
+// A scene is a set of keyframe tracks (camera rig, arms), one-shot events and captions on one clock. Controls are locked, enemies stand still, nothing can hurt you.
+const CA = { root: new THREE.Group(), arms: [], key: '' }; camera.add(CA.root); CA.root.visible = false;
+const track = (K, t) => {
+  if (t <= K[0][0]) return K[0][1]; const n = K.length; if (t >= K[n - 1][0]) return K[n - 1][1];
+  let i = 1; while (K[i][0] < t) i++;
+  const a = K[i - 1], b = K[i], u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1), e = u * u * u * (u * (u * 6 - 15) + 10), x = a[1], y = b[1];
+  return Array.isArray(x) ? x.map((v, c) => lerp(v, y[c], e)) : lerp(x, y, e);
+};
+// an open hand with fingers that curl: palm down, pointing along -z, wrist at the origin
+function cineHand(side, sleeve, hand, cuff) {
+  const g = new THREE.Group(), box = (w, h, d, x, y, z, p = g) => { const q = new THREE.Mesh(lowpoly(new THREE.BoxGeometry(w, h, d, 1, 1, 2), .0015), hand); q.geometry.userData.lp = true; q.position.set(x, y, z); p.add(q); return q; };
+  { const f = new THREE.Mesh(vmForearm(), sleeve); f.scale.set(.82, .74, 1.15); g.add(f); } if (cuff) g.add(new THREE.Mesh(new THREE.CylinderGeometry(.066, .07, .045, 7).rotateX(Math.PI / 2).translate(0, 0, .035), cuff));
+  box(.088, .036, .1, 0, 0, -.055); box(.07, .032, .05, 0, -.002, -.01); box(.04, .02, .06, -side * .022, -.016, -.04);
+  const F = [], thumb = new THREE.Group(), tip = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    const len = [.034, .041, .038, .028][side > 0 ? i : 3 - i], a = new THREE.Group(), b = new THREE.Group(), c = new THREE.Group(); a.position.set(-.033 + i * .022, .003, -.104); g.add(a); box(.019, .022, len, 0, 0, -len / 2, a);
+    b.position.z = -len; a.add(b); box(.018, .02, len * .8, 0, 0, -len * .4, b); c.position.z = -len * .8; b.add(c); box(.016, .018, len * .62, 0, 0, -len * .31, c); a.rotation.y = -(i - 1.5) * .05; F.push([a, b, c]);
+  }
+  thumb.position.set(-side * .044, -.006, -.036); g.add(thumb); box(.023, .026, .048, 0, 0, -.024, thumb); tip.position.z = -.046; thumb.add(tip); box(.02, .022, .034, 0, 0, -.016, tip);
+  g.userData.curl = k => { for (const [a, b, c] of F) { a.rotation.x = -k * 1.45 - .08; b.rotation.x = -k * 1.65 - .1; c.rotation.x = -k * 1.1 - .08; } thumb.rotation.x = -k * .5; thumb.rotation.y = side * (.65 - k * .9); tip.rotation.y = -side * k * .7; };
+  return g;
+}
+function cineArms(id) {
+  const s = id ? VMS[id] || HEROES[id].vm : VMS.human, key = id || 'human'; if (CA.key === key) return; CA.key = key;
+  for (const a of CA.arms) { CA.root.remove(a); disposeLP(a); }
+  const mo = s.metal ? { metalness: .8, roughness: .3 } : {}; CA.sl = vmMat(s.sleeve, mo); CA.ha = vmMat(s.hand, mo);
+  CA.arms = [-1, 1].map(side => { const a = cineHand(side, CA.sl, CA.ha, s.cuff ? vmMat(s.cuff, { metalness: .9, roughness: .3 }) : null); a.scale.setScalar(clamp(s.scale || 1, .95, 1.3)); CA.root.add(a); return a; });
+}
+const REST_L = [-.34, -.85, -.3, .3, 0, 0, .35], REST_R = [.34, -.85, -.3, .3, 0, 0, .35];      // [x, y, z, rotX, rotY, rotZ, curl], out of sight below the view
+function caption(text, kind = 'say') { const c = $('cap'); c.className = kind; c.textContent = text || ''; if (text) { void c.offsetWidth; c.classList.add('on'); } }
+function beat(v = 1) { tn({ f: 58, f2: 34, dur: .16, vol: .55 * v }); tn({ f: 52, f2: 30, dur: .2, vol: .42 * v, delay: .2 }); }
+const master = (v, t = .2) => { if (AU.master) AU.master.gain.setTargetAtTime(v, AU.ctx.currentTime, t); };
+const veilOn = (id, v) => { $(id).style.opacity = v; };
+function playCine(c) {
+  cancelMovementAbilities(); P.beam = 0; P.channel = null; P.pose = null; P.holding = null; P.tumble = null; P.shield = false; mouseL = mouseR = false; for (const k in K) K[k] = false;
+  if (G.dialog) closeDialog(false);
+  c.t = 0; c.evI = 0; c.capI = -1; c.ev.sort((a, b) => a[0] - b[0]); c.beatT = 0; c.px = P.pos.x; c.pz = P.pos.z; c.bob = 0; c.skip = 0; c.free = 0; c.y = P.pos.y; c.thump = 0; G.cine = c;
+  $('hud').classList.add('cine'); $('cine').classList.add('on'); veilOn('whiteout', 0); veilOn('redout', 0); caption('');
+  CA.root.visible = true; VM.root.visible = false; P.vel.set(0, 0, 0); P.fovPunch = 0;
+}
+function endCine() {
+  const c = G.cine; if (!c) return; G.cine = null;
+  $('hud').classList.remove('cine'); $('cine').classList.remove('on'); veilOn('whiteout', 0); veilOn('redout', 0); $('whiteout').style.background = ''; caption('');
+  CA.root.visible = false; VM.root.visible = true; VM.raise = 0; Object.assign(MIR, { pose: null, figPos: null, figYaw: null, red: 0, rip: 0, dim: 1, outline: 1, gleam: 0, force: null, hide: false, worn: '' }); MIR.white.visible = false; if (MIR.glow) lamp(0);
+  G.expMul = 1; G.rainMul = 1; master(.55); P.eyeCur = P.eye; P.vel.set(0, 0, 0); P.onGround = true; G.godT = Math.max(G.godT, 2); P.history.length = 0; P.lean = 0; camera.fov = S.settings.fov; camera.updateProjectionMatrix();
+  for (const k in K) K[k] = false;
+  c.done(); refreshHUD(true); renderQuests(); save(true);
+}
+function tickCine(dt) {
+  const c = G.cine, t = c.t += dt, T = c.tr;
+  while (c.evI < c.ev.length && c.ev[c.evI][0] <= t) { c.ev[c.evI++][1](); if (G.cine !== c) return; }
+  const b = c.beat && c.beat(t); if (b) { c.beatT -= dt; if (c.beatT <= 0) { c.beatT = b[0]; beat(b[1]); c.thump = 1; } } c.thump = damp(c.thump, 0, 7, dt);
+  let ci = -1; for (let i = 0; i < c.caps.length; i++) if (t >= c.caps[i][0] && t < c.caps[i][0] + c.caps[i][1]) ci = i;
+  if (ci !== c.capI) { c.capI = ci; ci < 0 ? caption('') : caption(c.caps[ci][2], c.caps[ci][3]); }
+  // the camera rig: where the body stands, where the head points, and the walk and breath in between
+  const x = track(T.x, t), z = track(T.z, t), v = dt > 0 ? Math.min(6, Math.hypot(x - c.px, z - c.pz) / dt) : 0; c.px = x; c.pz = z;
+  if (v > .15) { const b0 = Math.floor(c.bob / Math.PI); c.bob += v * dt * 2.1; if (Math.floor(c.bob / Math.PI) !== b0) nz({ dur: .07, f: 420, vol: .12 }); }
+  P.yaw = track(T.yaw, t); P.pitch = track(T.pitch, t); P.vel.set(-Math.sin(P.yaw) * v, 0, -Math.cos(P.yaw) * v); c.y = damp(c.y, MY + .02, 8, dt); P.pos.set(x, c.y, z); P.onGround = true; P.lastGround = G.time;
+  const roll = track(T.roll, t), w = Math.min(1, v / 2), br = Math.sin(G.time * (c.pant ? 5.2 : 1.7)) * (c.pant ? .012 : .006);
+  G.shake = Math.max(0, G.shake - dt * 1.6); const sh = G.shake * G.shake, st = G.time * 37;
+  camera.position.set(x, c.y + 1.65 + br - Math.abs(Math.sin(c.bob)) * .045 * w, z);
+  camera.rotation.set(P.pitch + br * .5 + Math.sin(st) * sh * .16 + Math.sin(c.bob * 2) * .004 * w, P.yaw + Math.sin(st * 1.3 + 1) * sh * .13, roll + Math.sin(st * .9 + 2) * sh * .16 + Math.sin(c.bob) * .006 * w);
+  const fov = track(T.fov, t) - c.thump * .8; if (Math.abs(camera.fov - fov) > .01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const tr = c.tremble ? c.tremble(t) : 0;
+  CA.arms.forEach((a, i) => {
+    const q = track(i ? T.R : T.L, t); a.position.set(q[0] + Math.sin(G.time * 41 + i) * .004 * tr, q[1] + Math.sin(G.time * 53 + i * 2) * .004 * tr + Math.sin(c.bob) * .012 * w, q[2]);
+    a.rotation.set(q[3], q[4], q[5] + Math.sin(G.time * 47 + i * 3) * .03 * tr); a.userData.curl(clamp(q[6] + Math.sin(G.time * 2 + i) * .02, 0, 1)); a.visible = q[1] > -.8;
+  });
+  if (c.tick) c.tick(t, dt);
+  // hold SPACE to skip (it has to be let go first, so a jump into the scene doesn't throw it away)
+  c.free = K.Space ? c.free : c.free + dt; c.skip = K.Space && c.free > .5 ? c.skip + dt : 0;
+  const sk = $('skiphint'); sk.style.opacity = c.skip > 0 || (t > 1.5 && t < 6) ? .6 : 0; sk.style.setProperty('--k', clamp(c.skip / 1.1, 0, 1));
+  if (c.skip > 1.1 && c.onSkip) c.onSkip();
+  if (c.skip > 1.1 || t >= c.len) endCine();
+}
+
+// ---------------------------------------------------------------- THE MIRROR SCENE
+const MZ0 = MZ - 2.34;         // where you stop in front of it
+const posYaw = y => { const w = Math.atan2(Math.sin(y), Math.cos(y)); return w < 0 ? w + Math.PI * 2 : w; };
+const lastHero = () => P.hero || (S.owned[G.lastHero] && G.lastHero) || S.hotbar.find(id => id && id !== 'trueform') || 'batman';
+// nobody else belongs in this room while it talks to you
+function clearGarage() {
+  for (let i = enemies.length - 1; i >= 0; i--) { const e = enemies[i]; if (!e.questBoss && !e.def.mirror && e.pos.distanceTo(P.pos) < 90) { e.remove(); enemies.splice(i, 1); } }
+  for (const a of allies) a.t = 0; for (const p of projectiles) p.life = 0;
+}
+function mirrorScene() {
+  const id = lastHero(), on = !!P.hero, nm = HEROES[id].name, poss = nm + (/s$/i.test(nm) ? '’' : '’s'), x0 = P.pos.x, z0 = P.pos.z, yS = posYaw(P.yaw), F0 = S.settings.fov, PI = Math.PI, ev = [], nT = MIR.tubes.length, half = Math.round(nT * .55), zc = MZ - .84, zb = MZ - 3.9;
+  clearGarage(); cineArms(on ? id : null); MIR.worn = id; MIR.outline = 1; MIR.gleam = 0; MIR.sign.visible = true; MIR.white.visible = false; setDoor(0); setTubes(0); mirrorRig('true'); mirrorRig('blank');
+  const tap = () => { tn({ f: 2100, f2: 1500, dur: .09, type: 'triangle', vol: .2 }); tn({ f: 900, dur: .05, type: 'square', vol: .05 }); MIR.rip = .25; };
+  const at = (t, fn) => ev.push([t, fn]), fig = (t, p) => at(t, () => { MIR.pose = p; });
+  // the pull: the tubes go out behind you, one by one
+  for (let i = 1; i <= nT; i++) at(1.5 + i * .55, () => { nz({ dur: .05, f: 3800, type: 'highpass', vol: .25 }); tn({ f: 120, f2: 60, dur: .12, type: 'square', vol: .05 }); setTubes(i); });
+  at(.1, () => { G.rainMul = .4; });
+  // the door
+  at(10.2, () => { nz({ dur: .5, f: 900, f2: 60, vol: .3 }); }); at(10.9, () => { MIR.sign.visible = false; });
+  at(11.2, () => { SFX.heavy(.5); shake(.4); tn({ f: 34, dur: 6, type: 'sawtooth', vol: .12, attack: 1 }); nz({ dur: 6, f: 180, f2: 420, vol: .22 }); MIR.white.visible = true; dust(V(MX, MY, MZ - .6), { r: 3, n: 14, alpha: .3 }); });
+  at(17, () => { SFX.heavy(.7); shake(.4); }); at(18.4, () => { master(.02, .1); G.rainMul = 0; });
+  at(19.4, () => { MIR.white.visible = false; setDoor(1); setTubes(half); lamp(9, 2.7, .75); }); at(21, () => { master(.55, 1.2); G.rainMul = .12; });
+  // he does what you do
+  fig(19.5, 'shield'); fig(22.2, null); fig(32.6, 'palms'); fig(36.4, 'fist'); fig(37.9, null); fig(40.8, 'wave'); fig(43.3, null);
+  // the outline dies, and he stops
+  at(45.2, () => { tn({ f: 1900, f2: 240, dur: .5, type: 'sawtooth', vol: .05 }); nz({ dur: .5, f: 5200, f2: 700, type: 'bandpass', q: 3, vol: .2 }); G.rainMul = 0; lamp(5, 2.7, .75); });
+  fig(50.4, 'dead'); at(50.4, () => lamp(3.4, 2.7, .7)); at(51.6, tap); at(52, tap);
+  at(55.9, () => {
+    Object.assign(MIR, { force: 'true', figPos: V(MX + .03, MY, MZ - .42), figYaw: 0, pose: 'loom', w: 1, lastPose: 'loom', gleam: 1, red: .3, outline: 0 }); shake(1.4); setTubes(nT); lamp(26, 1.3, 1.25, 0xff1c2c);
+    tn({ f: 46, f2: 30, dur: 1.1, type: 'sawtooth', vol: .5 }); tn({ f: 1180, f2: 1240, dur: .8, type: 'sawtooth', vol: .07 }); tn({ f: 1330, f2: 1270, dur: .8, type: 'square', vol: .04 }); nz({ dur: .9, f: 260, f2: 2400, vol: .7 });
+  });
+  at(56.78, () => { Object.assign(MIR, { force: null, figPos: null, figYaw: null, pose: 'flinch', lastPose: 'flinch', gleam: 0, red: 0, outline: 1 }); SFX.crash(.4); shake(1.2); setTubes(half); lamp(7, 2.7, .75); });
+  fig(60.2, 'palms'); fig(65.2, null);
+  // from here on he doesn't follow you. He only watches you go
+  at(69.2, () => { MIR.figPos = V(MX, MY, MZ0); MIR.figYaw = 0; MIR.pose = 'dead'; }); at(70, () => { setTubes(Math.round(nT * .3)); });
+  at(75.4, () => { MIR.gleam = 1; tn({ f: 70, f2: 44, dur: .9, vol: .3 }); }); at(76.8, () => { MIR.gleam = 0; }); at(78, () => { lamp(0); setTubes(0); });
+  playCine({
+    len: 80, ev, beat: t => t < 10 ? [1.25 - t * .045, .5 + t * .05] : t < 18.2 ? [.72, 1] : t > 24 && t < 45.2 ? [1.15, .45] : t > 56.9 && t < 70 ? [.5 + (t - 56.9) * .04, 1] : null,
+    tremble: t => t > 56.8 && t < 66 ? 1 : 0,
+    caps: [[2, 2.8, 'This is where I woke up.', 'think'], [5.8, 2.8, 'That door has never opened.', 'think'], [12.2, 2.4, '“...I didn’t touch it.”'], [15.4, 2.3, 'Too bright...', 'think'],
+      [23.8, 2.4, 'No hallway. No room.', 'think'], [26.6, 2.1, '“It’s... a mirror?”'], [29.2, 2.8, 'That’s not what I look like.', 'think'],
+      [33.7, 2.6, on ? `These are ${poss} hands.` : 'These are my hands.', 'think'], [38.2, 2.6, on ? 'I’m wearing the file. I can feel it.' : 'I took the file off. I know I did.', 'think'], [42.6, 2.4, on ? '“Then why can’t you see it?”' : `“Then why is ${nm} still on you?”`],
+      [48.4, 2.6, '“Hey... where did it go?”'], [53, 2.6, 'He’s not copying me.', 'think'], [55.95, .83, 'TAKE IT OFF.', 'broken'],
+      [57.7, 2, '“What WAS that?!”'], [60.5, 2.2, 'That wasn’t a hero.', 'think'], [63, 2.4, 'That was me.', 'think'], [71.4, 2.7, 'I need to get out of here.', 'think']].map(q => q[3] ? q : [...q, 'say']),
+    tr: {
+      x: [[0, x0], [4.5, lerp(x0, MX, .85)], [7, MX], [74, MX], [79.6, MX - .6]], z: [[0, z0], [1, z0], [7, MZ0], [26.6, MZ0], [29.6, MZ0 + .75], [47.6, MZ0 + .75], [50.2, zc], [56.72, zc], [57.35, zb], [66.4, zb], [69.4, zb - 2], [71.6, zb - 2.1], [76, zb - 6.6], [79.6, zb - 10]],
+      yaw: [[0, yS], [.6, yS], [3, PI], [69.2, PI], [71.4, PI * 2], [73.8, PI * 2], [75.1, PI * 1.1], [76.9, PI * 1.08], [77.9, PI * 2], [80, PI * 2]],
+      pitch: [[0, P.pitch], [2.5, -.05], [5.5, .12], [8, .03], [11.2, .06], [12.6, -.32], [16, -.05], [20, 0], [32.2, 0], [33.4, -.62], [37.6, -.62], [38.6, 0], [47.6, 0], [50, .02], [56.7, .01], [57.05, .3], [57.9, -.03], [59.4, -.02], [60.4, -.66], [64.6, -.66], [65.8, -.02], [80, -.04]],
+      roll: [[0, 0], [26.4, 0], [27.6, .1], [29.2, .1], [30.4, 0], [56.72, 0], [57.05, -.14], [57.9, .03], [59, 0], [80, 0]],
+      fov: [[0, F0], [10, F0 - 6], [18, F0 - 2], [24, 72], [29.6, 64], [45, 64], [50.5, 60], [55.85, 56], [55.95, 74], [56.7, 64], [57.1, 96], [59, 76], [74.9, 76], [75.9, 44], [76.9, 44], [77.9, F0], [80, F0]],
+      R: [[0, REST_R], [6.8, REST_R], [8.6, [.2, -.16, -.62, .35, .08, 0, .12]], [9.6, [.19, -.15, -.66, .38, .08, 0, .05]], [10.6, [.21, -.2, -.56, .35, .05, 0, .3]], [11.6, REST_R], [13.8, REST_R], [15, [-.1, .03, -.4, .25, 1.15, .5, .2]], [17.6, [-.12, .07, -.36, .3, 1.2, .5, .25]], [20.8, [-.12, .05, -.37, .3, 1.2, .5, .25]], [22.6, REST_R],
+        [32.4, REST_R], [33.6, [.15, -.2, -.52, .5, .12, PI - .12, .08]], [35.2, [.16, -.19, -.5, .55, .12, PI + .35, .05]], [36.3, [.14, -.18, -.5, .6, .1, PI - .1, .1]], [37, [.12, -.16, -.5, .75, .1, PI - .2, 1]], [37.7, [.12, -.17, -.5, .7, .1, PI - .2, 1]], [38.6, REST_R],
+        [40.4, REST_R], [41, [.3, .02, -.62, 1.25, 0, .35, .05]], [41.35, [.3, .02, -.62, 1.25, 0, -.25, .05]], [41.75, [.3, .02, -.62, 1.25, 0, .35, .05]], [42.15, [.3, .02, -.62, 1.25, 0, -.25, .05]], [42.6, [.3, 0, -.62, 1.25, 0, .25, .1]], [43.6, REST_R],
+        [50.4, REST_R], [51.35, [.2, -.14, -.46, .75, .22, .1, .8]], [51.6, [.17, -.1, -.6, .55, .22, .1, .8]], [51.8, [.2, -.13, -.5, .7, .22, .1, .8]], [52, [.17, -.1, -.6, .55, .22, .1, .8]], [52.3, [.2, -.14, -.5, .7, .22, .1, .8]], [53.4, [.24, -.34, -.46, .5, .1, .1, .4]], [56.74, [.24, -.36, -.46, .5, .1, .1, .4]], [56.98, [.1, .06, -.42, .95, .55, .35, .25]], [58.2, [.12, .02, -.44, .9, .5, .3, .35]], [59.4, [.18, -.3, -.5, .5, .2, .4, .4]],
+        [60.4, [.15, -.2, -.52, .5, .12, PI - .12, .22]], [64.6, [.15, -.21, -.52, .5, .12, PI - .12, .3]], [65.8, REST_R], [80, REST_R]],
+      L: [[0, REST_L], [32.6, REST_L], [33.8, [-.15, -.21, -.52, .5, -.12, -PI + .12, .08]], [35.4, [-.16, -.2, -.5, .55, -.12, -PI - .3, .05]], [36.4, [-.16, -.24, -.52, .5, -.12, -PI + .1, .12]], [38.6, REST_L], [56.74, REST_L], [57, [-.1, .03, -.4, 1, -.55, -.35, .25]], [58.2, [-.13, 0, -.43, .9, -.5, -.3, .35]], [59.4, [-.18, -.3, -.5, .5, -.2, -.4, .4]],
+        [60.4, [-.15, -.2, -.52, .5, -.12, -PI + .12, .22]], [64.6, [-.15, -.21, -.52, .5, -.12, -PI + .12, .3]], [65.8, REST_L], [80, REST_L]],
+    },
+    tick(t, dt) {
+      this.pant = t > 56.8 && t < 70;
+      if (t > 10.2 && t < 10.9) MIR.sign.material.opacity = Math.sin(t * 47) > 0 ? 1 : .1; else MIR.sign.material.opacity = 1;
+      if (t > 11.2 && t < 19.4) {
+        const k = clamp((t - 11.2) / 6, 0, 1), e = k * k * (3 - 2 * k) * .97; setDoor(Math.max(.002, e)); lamp(1 + e * 260); if (t < 17) G.shake = Math.max(G.shake, .22);
+        if (t < 17 && Math.random() < .4) smokeP.emit({ pos: V(MX + rand(-4, 4), MY + .1, MZ - .7), vel: V(0, rand(.1, .5), -rand(.6, 1.6)), life: 1.6, size: .5, color: 0xc8d0dc, alpha: .18, cell: FX_CELL.smoke, grow: 1.6, shrink: false, fadeIn: .2 });
+      }
+      veilOn('whiteout', t < 13.4 ? 0 : t < 18 ? clamp((t - 13.4) / 4.6, 0, 1) ** 2.2 : t < 20 ? 1 : clamp(1 - (t - 20) / 3.6, 0, 1) ** 1.6);
+      G.expMul = t < 10 ? 1 : t > 19.4 && t < 45 ? .95 : t > 45 && t < 55.9 ? lerp(.95, .6, clamp((t - 45) / 6, 0, 1)) : t < 56.8 ? 1 : lerp(.75, 1, clamp((t - 57) / 12, 0, 1));
+      MIR.rip = Math.max(0, MIR.rip - dt * .8);
+      if (t > 45.2 && t < 55.9) MIR.outline = t < 46.3 ? (Math.sin(t * 61) > -.3 ? 1 : 0) * (1 - (t - 45.2) / 1.3) : 0;
+      // under a second of it: red, and him against the glass. It swells once instead of strobing
+      const f = t > 55.9 && t < 56.78 ? Math.sin((t - 55.9) / .88 * Math.PI) ** .4 : 0; veilOn('redout', f); if (f) MIR.red = .15 + f * .3;
+      if (f) for (let i = 0; i < 2; i++) smokeP.emit({ pos: V(MX + rand(-.9, .9), MY + rand(.4, 2), MZ - .1), vel: V(0, rand(.6, 1.6), -rand(.2, .7)), life: .8, size: .5, color: 0x1a0205, alpha: .6, cell: FX_CELL.smoke, grow: 1.4, shrink: false, fadeIn: .1 });
+    },
+    done() {
+      S.garage.seen = true; setDoor(1); setTubes(0); MIR.sign.visible = false;
+      P.pos.set(MX - .6, MY, zb - 10); P.yaw = PI * 2; P.pitch = 0;
+      later(1.6, () => { if (!P.hero && urgeOn()) urgeSay('You feel a weird urge to kill.', 4.5); });
+    },
+  });
+}
+
+// ---------------------------------------------------------------- THE URGE
+let uSayT = 0;
+function urgeSay(text, dur = 3.6, kind = 'urge') { const el = $('urge'); el.className = kind; el.textContent = text; void el.offsetWidth; el.classList.add('on'); uSayT = dur; beat(.8); }
+const URGE_HINTS = { 1: 'Something in you wakes up.', 25: 'You feel the urge getting stronger.', 100: 'Your hands have stopped shaking.', 200: 'You can’t remember the last face you wore.', 275: 'Almost.' };
+const urgeFloor = u => u >= URGE_MAX ? URGE_MAX : Math.floor(u / URGE_CP) * URGE_CP;
+// once he has seen you, bare hands hit for a share of the target's health, more as the bar fills; the big ones take half of that, bosses barely any
+const fistShare = e => (.1 + .15 * S.garage.urge / URGE_MAX) * (e.def.boss || e.elite ? .12 : e.def.slam || e.def.vehicle ? .5 : 1);
+const fistBonus = e => e.def.mirror ? e.maxHp / 50 / (9 * dmgMult()) : S.garage.seen ? Math.max(1, fistShare(e) * e.maxHp / (9 * dmgMult())) : 1;
+function urgeKill(e) {
+  if (!urgeOn() || P.hero || e.def.vehicle || e.def.prop || e.def.mirror || S.garage.urge >= URGE_MAX) return;
+  if (e.lvl < URGE_LVL) { if (G.time - (G.weakT ?? -99) > 45) { G.weakT = G.time; urgeSay('Too weak. The urge wants more.'); } return; }
+  const u = ++S.garage.urge, rp = $('redpulse'); rp.classList.remove('go'); void rp.offsetWidth; rp.classList.add('go');
+  if (u >= URGE_MAX) { urgeSay('It’s waiting for you.', 6); SFX.boom(.6); shake(.4); save(true); }
+  else if (URGE_HINTS[u]) urgeSay(URGE_HINTS[u], 4.2); else if (u % 25 === 0) beat(1);
+  renderQuests();
+}
+// putting on a face quiets it: the bar falls back to the last mark it passed
+function urgeQuiet() { if (!urgeOn() || S.garage.urge <= 0 || S.garage.urge >= URGE_MAX) return; S.garage.urge = urgeFloor(S.garage.urge); urgeSay('The urge goes quiet.', 2.6, 'urge soft'); }
+function urgeDeath() { if (urgeOn() && !P.hero && S.garage.urge > 0 && S.garage.urge < URGE_MAX) S.garage.urge = Math.max(urgeFloor(S.garage.urge), S.garage.urge - 10); }
+// the card the garage puts at the top of the quest list
+function garageCard() {
+  if (G.mfight || G.cine) return '';
+  if (tugOn()) return `<div class="quest urgent"><small class="qh">URGENT${G.tugTrack === false ? '' : ' · TRACKED'}</small><b>The Garage</b><div>You feel a tug towards the garage.</div></div>`;
+  if (!urgeOn() || P.hero) return '';
+  const full = S.garage.urge >= URGE_MAX;
+  return `<div class="quest urgent"><small class="qh">???</small><b>${full ? 'It’s waiting for you.' : 'You feel a weird urge to kill'}</b><div>???</div><div class="qb"><i style="width:${S.garage.urge / URGE_MAX * 100}%"></i></div></div>`;
+}
+let garKey = '', tugT = 4, tugB = 0;
+function updateGarage(dt) {
+  if (uSayT > 0) { uSayT -= dt; if (uSayT <= 0) $('urge').classList.remove('on'); }
+  if (P.hero && P.hero !== 'trueform') G.lastHero = P.hero;
+  const k = `${tugOn()}${urgeOn()}${!P.hero}${S.garage.urge}${!!G.mfight}${G.tugTrack}`; if (k !== garKey) { garKey = k; renderQuests(); }
+  if (G.mfight) updateMirrorFight(dt);
+  updateMirror(dt);
+  if (!tugOn() || P.dead || G.dialog || G.cine) return;
+  const near = inGarage(), d = Math.hypot(P.pos.x - MX, P.pos.z - MZ);
+  tugT -= dt; if (tugT <= 0) { tugT = 75; if (!near) urgeSay('You feel a tug towards the garage.', 5); }
+  if (near) { const u = clamp(1 - d / 34, 0, 1); tugB -= dt; if (tugB <= 0) { tugB = 1.4 - u * .6; beat(.35 + u * .5); } }
+  if (near && d < 9.5 && P.pos.y < 3 && !P.tumble && !P.rewind && !P.carry && !P.channel) mirrorScene();
+}
+function mirrorPrompt() {
+  if (!S.garage.seen || G.mfight || Math.hypot(P.pos.x - MX, P.pos.z - MZ) > 3.6 || P.pos.y > 3 || Math.abs(Math.atan2(Math.sin(P.yaw - Math.PI), Math.cos(P.yaw - Math.PI))) > 1) return null;
+  return urgeOn() && S.garage.urge >= URGE_MAX ? { id: 'mirror', text: '<b style="color:#ff3b4c">Touch the glass</b>' } : { id: 'look', text: 'Look at him' };
+}
+function touchMirror(id) {
+  if (id === 'mirror') { if (P.hero) { urgeSay('It won’t look at you like this.', 3.4); SFX.deny(); return; } return mirrorIntro(); }
+  const u = S.garage.urge;
+  urgeSay(S.garage.won ? 'He copies you now. Every move.' : P.hero ? 'The outline flickers. He doesn’t look at it. He looks at you.' : u >= 200 ? 'He’s standing closer than you are.' : u >= 100 ? 'He’s breathing. You aren’t.' : u > 0 ? 'He looks at your hands. He looks pleased.' : 'He moves when you move. Almost.', 4, 'urge soft');
+}
+
+// ---------------------------------------------------------------- THE ONE IN THE GLASS
+// Full bar, no file on: you touch the glass and he steps out of it. A fist fight against someone who was never only copying you.
+const MF_LINES = { 2: 'THAT’S ALL THEY TAUGHT YOU?', 3: 'HIT ME LIKE YOU MEAN IT.' };
+function spawnFoe(p) { const e = spawnEnemy('faceless', 50, p); e.maxHp = e.hp = 1000; e.yaw = Math.PI; addGleams(e.h, 1.2); e.questBoss = true; e.elite = '???'; e.label.visible = e.bar.visible = e.barBg.visible = false; return e; }
+// black smoke peeling off him, embers caught in it
+function foeAura(e) {
+  e.h.gleams.userData.far(e.pos.distanceTo(P.pos));
+  const at = (r, y) => V(e.pos.x + rand(-r, r), e.pos.y + rand(.1, y), e.pos.z + rand(-r, r));
+  if (Math.random() < .55) smokeP.emit({ pos: at(.3, 1.7), vel: V(rand(-.3, .3), rand(.6, 1.8), rand(-.3, .3)), life: .7, size: rand(.25, .5), color: 0x08060a, alpha: .5, cell: FX_CELL.smoke, grow: 1.2, shrink: false, fadeIn: .15 });
+  if (Math.random() < .3) glow.emit({ pos: at(.4, 1.6), vel: V(rand(-.3, .3), rand(.8, 2), rand(-.3, .3)), life: .7, size: .025, color: C3(3, .2, .25), cell: FX_CELL.ember, fadeIn: .1 });
+}
+function mirrorIntro() {
+  const PI = Math.PI, x0 = P.pos.x, z0 = P.pos.z, zc = MZ - .95, zb = MZ - 7.5, nT = MIR.tubes.length, F0 = S.settings.fov, ev = [], at = (t, fn) => ev.push([t, fn]); let boss = null;
+  clearGarage(); cineArms(null); MIR.worn = ''; mirrorRig('true'); mirrorRig('blank');
+  at(1.2, () => { MIR.pose = 'palm'; }); at(1.9, () => { MIR.rip = .5; tn({ f: 1400, f2: 700, dur: .5, type: 'triangle', vol: .16 }); });
+  at(3.1, () => { MIR.pose = 'dead'; MIR.figPos = V(MX, MY, zc); MIR.figYaw = 0; setTubes(Math.round(nT * .6)); });
+  at(4.3, () => { MIR.force = 'true'; setTubes(nT); MIR.w = 1; SFX.boom(.5); shake(.5); }); at(4.9, () => { MIR.gleam = 1; tn({ f: 52, f2: 38, dur: 1.6, type: 'sawtooth', vol: .35 }); });
+  at(6.2, () => { MIR.hide = true; SFX.heavy(1); nz({ dur: 1.4, f: 300, f2: 2600, type: 'bandpass', vol: .4 }); shake(1.4); boss = spawnFoe(V(MX, MY, MZ + .1)); }); at(8.6, () => { shake(.4); SFX.heavy(.5); });
+  playCine({
+    len: 10.4, ev, beat: t => t < 4.2 ? [.9, .9] : null, tremble: t => t < 3.4 ? .6 : 0,
+    caps: [[.4, 2.3, 'It’s cold. It’s been waiting.', 'think'], [4.95, 1.25, 'YOU TOOK THEM ALL OFF.', 'broken'], [8.4, 1.8, 'GOOD.', 'broken']],
+    tr: {
+      x: [[0, x0], [1.2, MX], [10.4, MX]], z: [[0, z0], [1.2, zc], [6.22, zc], [6.95, zb], [10.4, zb]], yaw: [[0, posYaw(P.yaw)], [1, PI], [10.4, PI]], pitch: [[0, P.pitch], [1, .02], [6.2, .02], [6.5, .32], [7.4, .02], [10.4, .0]], roll: [[0, 0], [6.2, 0], [6.5, .16], [7.6, 0]],
+      fov: [[0, F0], [4.2, 66], [6.15, 60], [6.5, 98], [8, 80], [10.4, F0]],
+      R: [[0, REST_R], [.8, REST_R], [1.8, [.1, -.06, -.62, .95, .05, 0, .03]], [3.2, [.1, -.06, -.62, .95, .05, 0, .03]], [4.1, [.15, -.14, -.48, .8, .05, 0, .3]], [6.2, [.15, -.16, -.48, .8, .05, 0, .3]], [6.45, [.1, .06, -.42, .95, .55, .35, .3]], [7.6, [.14, -.08, -.46, .8, .3, .2, .9]], [10.4, [.22, -.2, -.52, .6, .15, .1, 1]]],
+      L: [[0, REST_L], [6.2, REST_L], [6.45, [-.1, .04, -.4, 1, -.55, -.35, .3]], [7.6, [-.14, -.08, -.46, .8, -.3, -.2, .9]], [10.4, [-.22, -.2, -.52, .6, -.15, -.1, 1]]],
+    },
+    tick(t, dt) {
+      MIR.rip = t < 1.9 ? 0 : t > 5.6 && t < 7 ? 1.6 : Math.max(0, MIR.rip - dt * (t < 5 ? .3 : 1.4)); G.expMul = t < 4.3 ? lerp(1, .62, clamp(t / 4, 0, 1)) : .75; MIR.red = t > 4.9 ? .3 : 0; G.rainMul = .1;
+      if (!boss) return;
+      const k = clamp((t - 6.2) / 2.5, 0, 1), inp = boss.h.anim.inp; boss.pos.set(MX, MY, lerp(MZ + .1, MZ - 2.6, k * k * (3 - 2 * k))); boss.yaw = PI; inp.mode = 'move'; inp.spd = k < 1 ? 1.5 : 0; inp.guard = false;
+      boss.h.root.position.copy(boss.pos); boss.h.root.rotation.y = PI; poseBody(boss.h, inp, dt); foeAura(boss);
+    },
+    done() { if (!boss) boss = spawnFoe(V(MX, MY, MZ - 2.6)); P.pos.set(MX, MY, zb); P.yaw = PI; P.pitch = 0; boss.pos.set(MX, MY, MZ - 2.6); startMirrorFight(boss); },
+  });
+}
+function startMirrorFight(e) {
+  G.mfight = { e, phase: 1, s: 'ready', t: 1.1, n: 0, step: 0, chain: 1, cuts: [], dark: 0, over: false }; $('hud').classList.add('mf');
+  garageBarrier.active = true; MIR.veil.visible = true; setTubes(Math.round(MIR.tubes.length * .25));
+  KITS.human.m2 = mfDodge; HUMAN.kit.m2 = 'Dodge'; HUMAN.cds.m2 = .95; P.cds.m2 = 0; P.maxHp = calcMaxHp(); P.hp = P.maxHp; G.godT = 1; refreshHUD(true);
+  banner('THE ONE IN THE GLASS', 'BARE HANDS'); SFX.boom(.8); later(2.2, () => { if (G.mfight) tutHint('<b>LMB</b> punch · <b>RMB</b> dodge, the move keys pick the way · hit him while he catches his breath. When he vanishes, he’s behind you', 'NO FILES'); }); later(12.5, () => { if (G.mfight) tutHint(''); });
+}
+function mfDodge() { const w = moveWish(); P.dash = { dir: w.lengthSq() ? w : flatLook().negate(), t: .2, speed: 26, hit: new Set(), dmg: 0 }; P.iframe = Math.max(P.iframe || 0, .34); SFX.whoosh(); dust(P.pos.clone(), { r: .9, n: 5, alpha: .3 }); }
+function endMirrorFight(won) {
+  const F = G.mfight; if (!F) return; G.mfight = null; $('hud').classList.remove('mf'); for (const c of F.cuts) scene.remove(c.m);
+  garageBarrier.active = false; MIR.veil.visible = false; MIR.hide = false; G.expMul = 1; setTubes(0); delete KITS.human.m2; HUMAN.kit.m2 = ''; delete HUMAN.cds.m2; tutHint('');
+  const i = enemies.indexOf(F.e); if (i >= 0) enemies.splice(i, 1); F.e.dead = true; F.e.remove(); refreshHUD(true); renderQuests();
+  if (!won) later(1, () => urgeSay('It can wait.', 4));
+}
+function updateMirrorFight(dt) {
+  const F = G.mfight; if (P.dead) return endMirrorFight(false);
+  MIR.veil.material.opacity = damp(MIR.veil.material.opacity, .94, 2, dt);
+  if (Math.random() < .5) smokeP.emit({ pos: V(GAR.x + rand(-24, 24), MY + rand(0, 4), GAR.z - 21.6), vel: V(rand(-.4, .4), rand(.2, .8), rand(.1, .6)), life: 1.8, size: rand(1, 2), color: 0x060409, alpha: .5, cell: FX_CELL.smoke, grow: 1, shrink: false, fadeIn: .25 });
+  F.dark = Math.max(0, F.dark - dt); G.expMul = damp(G.expMul ?? 1, F.over ? .8 : F.dark > 0 ? .2 : F.phase === 3 ? .7 : .85, 5, dt);
+  for (let i = F.cuts.length - 1; i >= 0; i--) { const c = F.cuts[i]; c.t -= dt; const k = 1 - Math.max(0, c.t) / c.t0; c.m.material.opacity = .35 + .5 * k; c.m.scale.x = .05 + .14 * k; if (c.t <= 0) { mfCutLand(c); scene.remove(c.m); c.m.material.dispose(); F.cuts.splice(i, 1); } }
+}
+// a line burns into the floor, then the cut comes down along it
+const cutStrip = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+function mfCut(p, ang, delay) {
+  const m = new THREE.Mesh(cutStrip, new THREE.MeshBasicMaterial({ color: C3(1.9, .015, .04), transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); m.position.set(p.x, MY + .07, p.z); m.rotation.y = ang; m.scale.set(.06, 1, 44); scene.add(m);
+  G.mfight.cuts.push({ m, p: p.clone(), dir: V(Math.sin(ang), 0, Math.cos(ang)), t: delay, t0: delay });
+}
+function mfCutLand(c) {
+  wallCut(c.p.clone().addScaledVector(c.dir, -22), c.p.clone().addScaledVector(c.dir, 22), MY, 4.6); SFX.slash(1.3); SFX.heavy(.5); shake(.22);
+  for (let i = -5; i <= 5; i++) sparks(c.p.clone().addScaledVector(c.dir, i * 2.2).setY(MY + .1), V(0, 1, 0), { n: 2, color: C3(3, .3, .3), speed: 7, spread: .6, life: .3, size: .03 });
+  const to = V().subVectors(P.pos, c.p).setY(0), along = to.dot(c.dir), off = Math.sqrt(Math.max(0, to.lengthSq() - along * along));
+  if (off < .85 && P.pos.y < MY + 2.5) hurtPlayer(P.maxHp * .14, P.pos.clone().addScaledVector(to.addScaledVector(c.dir, -along), -1), 8, 3);
+}
+// a standing sheet of black with a burning edge, there and gone
+function wallCut(a, b, y, h, dur = .3) {
+  const L = a.distanceTo(b), ang = Math.atan2(b.x - a.x, b.z - a.z), mk = (mat, hh, o) => { const m = new THREE.Mesh(cutGeo, mat); m.position.set((a.x + b.x) / 2, y + h * .45, (a.z + b.z) / 2); m.rotation.y = ang - Math.PI / 2; m.scale.set(L, hh, 1); m.renderOrder = o; scene.add(m); return m; };
+  const r = mk(addMat([2.8, .1, .16], .9, THREE.DoubleSide), h * 1.16, 5), k = mk(solidMat([.015, .005, .015], .95), h * .8, 6);
+  anim(dur, q => { const s = 1 - q * q; r.scale.y = h * 1.16 * s; k.scale.y = h * .8 * s; r.material.opacity = .9 * (1 - q); k.material.opacity = .95 * (1 - q * q); }, () => { scene.remove(r, k); r.material.dispose(); k.material.dispose(); });
+}
+function mirrorHurt(e, amt, o) {
+  const F = G.mfight; if (!F || F.over || F.s === 'taunt') return 0;
+  e.hp -= amt; e.flash = .12; hitBody(e.h, o.vel && o.vel.lengthSq() > .01 ? o.vel : null, .7); if (o.vel) e.vel.addScaledVector(o.vel.setY(0), .35);
+  if (e.hp <= 0) { e.hp = 1; F.over = true; G.godT = 1; later(.05, mirrorEnding); return amt; }
+  const ph = e.hp < e.maxHp * .34 ? 3 : e.hp < e.maxHp * .67 ? 2 : 1;
+  if (ph > F.phase) {
+    F.phase = ph; F.s = 'taunt'; F.t = 1.7; urgeSay(MF_LINES[ph], 2.6, 'broken'); SFX.boom(.7); shake(.6); shockwave(e.center.clone(), 1.6, .5, .6); surge(e.pos, { r0: .4, r1: 1.4, n: 20, speed: 6, size: .7 });
+    P.vel.addScaledVector(V().subVectors(P.pos, e.pos).setY(0).normalize(), 16); P.vel.y += 4; P.onGround = false; setTubes(Math.round(MIR.tubes.length * (ph === 3 ? .8 : .5)));
+  }
+  return amt;
+}
+// a place behind you (or in front) that is inside the room, not inside a pillar and not hidden by one
+function foeSpot(dist, front = false) {
+  for (const a0 of [0, .4, -.4, .8, -.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, Math.PI]) { const a = a0 + (front ? Math.PI : 0), q = P.yaw + a, p = V(P.pos.x + Math.sin(q) * dist, MY, P.pos.z + Math.cos(q) * dist); if (Math.abs(p.x - GAR.x) < 23.5 && Math.abs(p.z - GAR.z) < 20.6 && !pointBlocked(V(p.x, 1.2, p.z)) && lineOfSight(eyePos(), V(p.x, 1.5, p.z))) return p; }
+  return P.pos.clone().addScaledVector(flatLook(), 2).setY(MY);
+}
+function foeVanish(e) { surge(e.pos, { r0: .1, r1: .7, n: 14, speed: 3.5, size: .6, life: .5, alpha: .8 }); sparks(e.center.clone(), null, { n: 8, color: C3(3, .15, .2), speed: 6, spread: 1.3, size: .03 }); e.h.root.visible = false; nz({ dur: .25, f: 500, f2: 3000, type: 'bandpass', vol: .3 }); }
+function mirrorFoe(e, dt) {
+  const F = G.mfight; e._dt = dt; e.stun = e.fear = e.frozen = e.mark = e.slowT = e.bound = 0; e.launched = false; e.onGround = true; if (e.flash > 0) e.flash -= dt;
+  if (!F) { e.sync(); e.label.visible = e.bar.visible = e.barBg.visible = false; return false; }
+  const to = V().subVectors(P.pos, e.pos).setY(0), dist = to.length(), fast = 1 + (F.phase - 1) * .16, want = V(); to.normalize(); F.t -= dt;
+  const face = k => { const d = Math.atan2(to.x, to.z) - e.yaw; e.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * k); }, fwd = () => V(Math.sin(e.yaw), 0, Math.cos(e.yaw));
+  const windup = (t, st) => { e.h.anim.styles = [st]; e.state = 'windup'; e.t = t; };
+  const strike = (share, reach, kb) => {
+    SFX.swing(); e.state = 'recover'; e.t = .2; e.vel.addScaledVector(fwd(), 5);
+    if (dist < reach && to.dot(fwd()) > .35 && Math.abs(P.pos.y - e.pos.y) < 2) { hurtPlayer(P.maxHp * share, e.pos, kb, 2.5); SFX.heavy(.8); sparks(eyePos().addScaledVector(lookDir(), .8), null, { n: 8, color: C3(3, .3, .3), speed: 7, size: .03 }); }
+  };
+  if (e.state === 'windup' || e.state === 'recover') { e.t -= dt; if (e.t <= 0 && e.state === 'recover') e.state = 'chase'; }
+  if (F.over) e.state = 'idle';
+  else switch (F.s) {
+    case 'ready': face(6); if (F.t <= 0) { F.s = 'stalk'; F.t = rand(.3, .8); } break;
+    case 'taunt': e.state = 'idle'; face(8); if (F.t <= 0) { F.s = F.phase === 3 ? 'vanish' : 'sever'; F.t = .2; if (F.phase === 3) { F.dark = 6.5; F.chain = 3; } } break;
+    case 'stalk': {
+      // circles in with his hands up, then picks something
+      face(7); want.copy(to).multiplyScalar(dist > 3 ? 1 : .25).addScaledVector(V(-to.z, 0, to.x), e.strafe * (dist < 6 ? .75 : .15)).normalize().multiplyScalar(dist > 8 ? 8 : 5 * fast);
+      if (Math.random() < dt * .4) e.strafe *= -1;
+      if (F.t > 0) break;
+      const q = Math.random();
+      if (q < (dist > 7 ? .55 : .22 + F.phase * .06)) { F.s = 'vanish'; F.t = .16; F.chain = F.phase >= 2 ? randi(1, F.phase) : 1; }
+      else if (F.phase >= 2 && q > .78) { F.s = 'sever'; F.t = .15; } else if (dist < 3.4) { F.s = 'combo'; F.n = 2 + F.phase; F.t = 0; F.step = 0; } else F.t = .25;
+      break;
+    }
+    case 'combo':
+      if (F.step === 0) { const last = F.n === 1; F.t = .36 / fast + (last ? .16 : 0); windup(F.t, last ? 'hook' : pick(['jab', 'jab', 'uppercut', 'hook'])); F.step = 1; }
+      else if (F.step === 1) { face(3.4); want.copy(fwd()).multiplyScalar(dist > 1.9 ? 5 : 0); if (F.t <= 0) { strike(F.n === 1 ? .11 : .075, 2.7, F.n === 1 ? 14 : 3); F.step = 2; F.t = .24 / fast; } }
+      else if (F.t <= 0) { F.step = 0; F.t = 0; if (--F.n <= 0) { F.s = 'open'; F.t = 1.4 - F.phase * .12; } }
+      break;
+    case 'open': e.state = 'idle'; face(1.5); if (F.t <= 0) { F.s = 'stalk'; F.t = rand(.35, 1) / fast; } break;                       // out of breath: this is when you hit him
+    case 'vanish': face(9); if (F.t <= 0) { foeVanish(e); e.pos.y = -40; F.s = 'gone'; F.t = F.dark > 0 ? .55 : .38; } break;
+    case 'gone': if (F.t <= 0) {
+      const p = foeSpot(1.9); e.pos.copy(p); e.vel.set(0, 0, 0); e.yaw = Math.atan2(P.pos.x - p.x, P.pos.z - p.z); e.h.root.visible = true; surge(p, { r0: .1, r1: .7, n: 12, speed: 4, size: .5, life: .4, alpha: .7 });
+      beat(1.4); tn({ f: 880, f2: 1320, dur: .16, type: 'triangle', vol: .12 }); F.s = 'behind'; F.t = .56 / fast + (F.dark > 0 ? .12 : 0); windup(F.t, 'hook');       // the tell: a heartbeat, and a breath behind your ear
+    } break;
+    case 'behind': face(2.6); if (F.t <= 0) { strike(.13, 2.9, 12); F.s = 'after'; F.t = .34; } break;
+    case 'after': if (F.t <= 0) { if (--F.chain > 0) { F.s = 'vanish'; F.t = .05; } else { F.s = 'open'; F.t = 1.25; } } break;
+    case 'sever': {
+      face(8); if (F.t > 0) break;
+      // steps back out of reach, in plain sight, and draws the lines under your feet
+      foeVanish(e); e.pos.copy(foeSpot(11, true)); e.h.root.visible = true; e.yaw = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
+      const n = 2 + F.phase, a0 = rand(0, 3.14); for (let i = 0; i < n; i++) later(i * .3, () => { if (!G.mfight || G.mfight.over || P.dead) return; const l = V(P.vel.x, 0, P.vel.z).multiplyScalar(.28); if (l.length() > 3) l.setLength(3); mfCut(P.pos.clone().add(i % 2 ? l : V()), a0 + i * 1.13, .85); tn({ f: 1600 + i * 120, f2: 900, dur: .3, type: 'sawtooth', vol: .05 }); });
+      windup(.8, 'overhead'); F.s = 'severing'; F.t = .85 + n * .3; break;
+    }
+    case 'severing': face(6); if (e.state === 'windup' && e.t <= 0) { e.state = 'recover'; e.t = .4; SFX.swing(); } if (F.t <= 0) { F.s = 'stalk'; F.t = .4; } break;
+  }
+  if (F.s !== 'gone') {
+    const c = 1 - Math.exp(-9 * dt); e.vel.x += (want.x - e.vel.x) * c; e.vel.z += (want.z - e.vel.z) * c; e.vel.y -= 30 * dt; e.pos.addScaledVector(e.vel, dt); collideBody(e, dt);
+    e.pos.x = clamp(e.pos.x, GAR.x - 24, GAR.x + 24); e.pos.z = clamp(e.pos.z, GAR.z - 21, GAR.z + 21); if (e.pos.y < MY) { e.pos.y = MY; e.vel.y = 0; }
+    const dx = P.pos.x - e.pos.x, dz = P.pos.z - e.pos.z, d2 = dx * dx + dz * dz, rr = P.radius + e.radius + .1; if (d2 < rr * rr && d2 > 1e-6 && !P.dash) { const d = Math.sqrt(d2), p = (rr - d) * .5; e.pos.x -= dx / d * p; e.pos.z -= dz / d * p; P.pos.x += dx / d * p; P.pos.z += dz / d * p; }
+    foeAura(e);
+  }
+  if (e.state !== 'windup' && e.state !== 'recover') e.state = F.s === 'open' || F.s === 'taunt' || F.over ? 'idle' : 'chase';
+  e.sync(); e.label.visible = e.bar.visible = e.barBg.visible = false; return false;
+}
+function mirrorEnding() {
+  const F = G.mfight; if (!F || P.dead) return; const e = F.e, PI = Math.PI, F0 = S.settings.fov, ev = [], at = (t, fn) => ev.push([t, fn]), nT = MIR.tubes.length;
+  for (const c of F.cuts) scene.remove(c.m); F.cuts.length = 0; e.flash = 0; e.state = 'idle'; e.sync(); e.label.visible = e.bar.visible = e.barBg.visible = false; e.h.root.visible = true; tutHint('');
+  // a black cut, and you are face to face in front of the glass, wherever the last punch landed
+  const x0 = P.pos.x, z0 = P.pos.z, yS = P.yaw, dy = Math.atan2(x0 - e.pos.x, z0 - e.pos.z) - yS, yE = yS + Math.atan2(Math.sin(dy), Math.cos(dy)), zs = MZ - 4.2, ze = MZ - 2.1; let hid = false;
+  cineArms(null); MIR.worn = ''; mirrorRig('true');
+  const c0 = new THREE.Color(0x4a4c55), c1 = new THREE.Color(0x7d808a), k0 = new THREE.Color(0x0d0c12), k1 = new THREE.Color(0x121017);
+  const black = k => { const s = Math.sin(k * PI); CA.sl.color.copy(c0).lerp(k0, k); CA.ha.color.copy(c1).lerp(k1, k); CA.ha.emissive.setRGB(.5, .01, .03).multiplyScalar(s * .9 + k * .05); CA.sl.emissive.setRGB(.25, .01, .02).multiplyScalar(s); };
+  at(.02, () => { SFX.boom(.5); shake(.5); }); at(2.2, () => { foeVanish(e); $('whiteout').style.background = '#000'; veilOn('whiteout', 1); });
+  at(2.75, () => { e.h.root.visible = true; e.pos.set(MX, MY, ze); e.yaw = PI; setTubes(Math.round(nT * .5)); veilOn('whiteout', 0); beat(1.2); });
+  at(10.2, () => { hid = true; foeVanish(e); SFX.transform(); SFX.boom(1); shake(1.4); surge(P.pos, { r0: .5, r1: 1.6, n: 26, speed: 7, size: .7, life: .8 }); });
+  at(15.1, () => { MIR.hide = false; MIR.force = 'true'; MIR.gleam = 1; }); at(17.6, () => beat(1.5));
+  playCine({
+    len: 21.5, ev, beat: t => t > 2.8 && t < 10 ? [1.1, .6] : t > 11 && t < 15 ? [.8, .9] : null, tremble: t => t > 10.2 && t < 13.5 ? 1.2 : 0,
+    caps: [[.5, 1.7, 'He isn’t even hurt.', 'think'], [3.5, 2, '...THERE YOU ARE.', 'broken'], [6.4, 2.2, 'He’s not holding out a file.', 'think'], [12, 2.4, 'It was never in the glass.', 'think'], [17.6, 2.6, 'No more faces.', 'think']],
+    tr: {
+      x: [[0, x0], [2.4, x0], [2.41, MX], [21.5, MX]], z: [[0, z0], [2.4, z0], [2.41, zs], [10, zs], [10.4, zs - .5], [13.8, zs - .5], [15.6, MZ - 2.6], [21.5, MZ - 2.4]], yaw: [[0, yS], [.9, yE], [2.4, yE], [2.41, PI], [21.5, PI]],
+      pitch: [[0, P.pitch], [.9, .0], [10, .0], [10.4, .25], [11.2, -.1], [11.9, -.62], [14.4, -.62], [15.6, .02], [21.5, .02]], roll: [[0, 0], [10.2, 0], [10.5, .12], [11.4, 0]], fov: [[0, F0], [2.5, 72], [9.8, 64], [10.35, 100], [11.6, 74], [16, 72], [20.5, 58], [21.5, F0]],
+      R: [[0, [.22, -.2, -.52, .6, .15, .1, 1]], [1.5, REST_R], [6.6, REST_R], [8.4, [.14, -.14, -.66, .25, .06, .9, .12]], [9.9, [.12, -.12, -.72, .22, .04, .9, .25]], [10.3, [.1, .05, -.42, .95, .5, .35, .2]], [11.8, [.15, -.2, -.52, .5, .12, PI - .12, .3]], [13.2, [.15, -.19, -.5, .55, .12, PI - .12, .05]], [14.2, [.14, -.18, -.5, .65, .1, PI - .2, 1]], [15.4, REST_R], [21.5, REST_R]],
+      L: [[0, [-.22, -.2, -.52, .6, -.15, -.1, 1]], [1.5, REST_L], [10, REST_L], [10.3, [-.1, .05, -.42, .95, -.5, -.35, .2]], [11.8, [-.15, -.2, -.52, .5, -.12, -PI + .12, .3]], [13.2, [-.15, -.19, -.5, .55, -.12, -PI + .12, .05]], [14.2, [-.14, -.18, -.5, .65, -.1, -PI + .2, 1]], [15.4, REST_L], [21.5, REST_L]],
+    },
+    tick(t, dt) {
+      MIR.hide = t < 15.1; G.expMul = t < 2.8 ? .7 : t < 10 ? .85 : .9; black(clamp((t - 10.3) / 2.4, 0, 1)); MIR.rip = t > 14.8 && t < 17 ? (17 - t) * .3 : 0; veilOn('redout', t > 10.2 && t < 11.1 ? Math.sin((t - 10.2) / .9 * PI) * .9 : 0);
+      if (hid) { if (Math.random() < .6 && t < 15) smokeP.emit({ pos: eyePos().addScaledVector(lookDir(), .7).add(V(rand(-.4, .4), rand(-.3, -.05), rand(-.2, .2))), vel: V(0, rand(.2, .6), 0), life: .7, size: .18, color: 0x08060a, alpha: .5, cell: FX_CELL.smoke, grow: 1.4, shrink: false, fadeIn: .15 }); return; }
+      const k = clamp((t - 9.2) / 1, 0, 1), inp = e.h.anim.inp; inp.mode = 'move'; inp.guard = false; inp.spd = k > 0 ? 2.6 : 0; if (k > 0) e.pos.z = lerp(ze, zs + .35, k);
+      if (t < 2.2) e.yaw = Math.atan2(P.pos.x - e.pos.x, P.pos.z - e.pos.z);
+      e.h.root.position.copy(e.pos); e.h.root.rotation.y = e.yaw; poseBody(e.h, inp, dt); overPose(e.h, 'offer', clamp((t - 4.6) / 1.2, 0, 1) * (1 - k * .6), t); if (e.h.root.visible) foeAura(e);
+    },
+    done() {
+      CA.key = ''; S.garage.won = true; S.garage.urge = URGE_MAX; S.owned.trueform = true; endMirrorFight(true); P.pos.set(MX, MY, MZ - 2.6); P.yaw = PI; P.pitch = 0;
+      if (!S.hotbar.includes('trueform')) { const i = S.hotbar.indexOf(null); S.hotbar[i < 0 ? 5 : i] = 'trueform'; }
+      P.hero = null; transform('trueform'); later(3.4, () => urgeSay('No file. No mask. Just you.', 4.5)); later(9, () => toast('Assign FACELESS to any slot in the Tablet [TAB]', '#ff5a6e', 5));
+    },
+  });
+}
+
 // ============================================================ ZONES & INTERACTION
 function zoneAt(p) {
   if (p.y > HELI.y - 12 && Math.abs(p.x - HELI.x) < 40 && Math.abs(p.z - HELI.z) < 80) return 'heli';
@@ -10525,19 +11342,20 @@ function zoneAt(p) {
   return zoneKeyAt(p);
 }
 const ZONES = { heli: ['S.H.I.E.L.D. HELICARRIER', 'SAFE ZONE · SPAWN HUB'], garage: ['PARKING GARAGE', 'GOTHAM CITY'] };
-for (const k of ZONE_KEYS) ZONES[k] = [ZONES_DEF[k].name, `${ZONES_DEF[k].verse} · ${k === 'gotham' ? 'STARTER SECTOR' : 'RECOMMENDED LV ' + ZONES_DEF[k].min}`];
+for (const k of ZONE_KEYS) ZONES[k] = [ZONES_DEF[k].name, `${ZONES_DEF[k].verse} · ${(k === 'gotham' ? 'STARTER SECTOR · ' : 'ENEMIES ') + zoneLv(k)}`];
 let zoneT = 0;
 function updateZone(dt) {
   const z = zoneAt(P.pos);
   if (z !== G.zone) {
     G.zone = z; $('zonename').textContent = ZONES[z][0]; $('zonesub').textContent = ZONES[z][1]; $('zone').style.opacity = 1; zoneT = 3;
-    const Z = ZONES_DEF[z]; if (Z && S.tutorialDone && Z.min > S.level + 1) later(1.2, () => toast(`DANGER — ${Z.name} is recommended for Level ${Z.min}+`, '#ff5a6e', 4));
+    const Z = ZONES_DEF[z]; if (Z && S.tutorialDone && Z.min > S.level + 1) later(1.2, () => toast(`DANGER — enemies in ${Z.name} are Level ${Z.lv[0]}–${Z.lv[1]}`, '#ff5a6e', 4));
   }
   if (Math.max(Math.abs(P.pos.x), Math.abs(P.pos.z)) > 660 && !ISLANDS.includes(zoneKeyAt(P.pos))) toastOnce('edge', 'A rift storm churns the open sea. Turn back!', 6);
   if (zoneT > 0) { zoneT -= dt; if (zoneT <= 0) $('zone').style.opacity = 0; }
 }
 function currentInteract() {
   if (P.dead) return null;
+  { const m = mirrorPrompt(); if (m) return m; }
   const eye = eyePos(), f = lookDir();
   const near = (p, r) => { const d = _a.set(p.x, p.y + 1.2, p.z).sub(eye); return d.length() < r && d.normalize().dot(f) > .35; };
   for (const m of CLAWS) if (near(m.pos, 4)) return { id: 'claw', m, text: m.state ? 'The claw is running…' : m.kind === 'hero' ? `Play Hero Claw <b style="color:#ffc94a">(${S.clawTickets ? '1 ticket' : CLAW_COST + ' ◈'})</b> · heroes only` : `Play Gear Claw <b style="color:#ffc94a">(${S.gearTokens ? '1 token' : GEAR_COST + ' ◈'})</b> · potions & accessories` };
@@ -10549,6 +11367,7 @@ function currentInteract() {
 }
 function doInteract() {
   const it = currentInteract(); if (!it) return;
+  if (it.id === 'mirror' || it.id === 'look') return touchMirror(it.id);
   if (it.id === 'claw') playClaw(it.m);
   if (it.id === 'npc') talkTo(it.n);
   if (it.id === 'cow') { it.c.follow = true; SFX.ui(); toast('She\'s following you. Lead her into the pasture.', '#ffc94a'); }
@@ -11127,8 +11946,10 @@ function questTarget(id) {
   if (st.type === 'vehicle' || st.type === 'kill') { if (st.zone && zoneKeyAt(P.pos) !== st.zone) { const Z = ZONES_DEF[st.zone]; return { p: V((Z.x0 + Z.x1) / 2, 2, (Z.z0 + Z.z1) / 2), label: Z.name }; } const v = enemies.find(e => !e.dead && (st.type === 'vehicle' ? e.def.vehicle : (!st.match || st.match.includes(e.type)))); return v ? { p: v.center.clone(), label: st.type === 'vehicle' ? 'VEHICLE' : 'TARGET' } : null; }
   return null;
 }
+// story enemies are pinned to their quest's level (and at most three above it)
+const questLevel = id => { const ql = QDEF[id].lvl || 1; return clamp(S.level, ql, ql + 3); };
 function spawnBoss(st, id) {
-  const [x, z] = st.at, ql = QDEF[id].lvl || 1, lvl = st.elite ? S.level : clamp(S.level, ql, ql + 3), p = V(x, groundAt(x, z), z);
+  const [x, z] = st.at, ql = QDEF[id].lvl || 1, lvl = st.elite ? S.level : questLevel(id), p = V(x, groundAt(x, z), z);
   const e = spawnEnemy(st.boss, lvl, p); e.state = 'chase'; e.aggro = 90; e.questBoss = true;
   if (st.elite) makeElite(e, st.elite);
   if (st.type === 'duel') e.yieldAt = .06;
@@ -11189,7 +12010,7 @@ function updateStory(dt) {
           if (a.gap <= 0) {
             if (a.wave >= st.waves.length) { advanceQuest(id); continue; }
             const wave = st.waves[a.wave++]; a.pending = true; banner(`WAVE ${a.wave}`, `${st.waves.length - a.wave} MORE AFTER THIS`); SFX.deny(); renderQuests();
-            const lvl = Math.max(S.level, QDEF[id].lvl || 1);
+            const lvl = questLevel(id);
             if (st.pods) { const ang = rand(0, 6.28), p = V(st.at[0] + Math.cos(ang) * 16, 0, st.at[1] + Math.sin(ang) * 16); dropPod(p, wave, lvl); later(3.4, () => { r.live = enemies.filter(e => !e.dead && e.pos.distanceTo(p) < 12 && !e.def.vehicle); a.pending = false; a.gap = 3; }); }
             else { wave.forEach((t, k) => later(k * .35, () => { const ang = rand(0, 6.28), q = V(st.at[0] + Math.cos(ang) * rand(26, 36), 0, st.at[1] + Math.sin(ang) * rand(26, 36)); q.y = groundAt(q.x, q.z); const e = spawnEnemy(t, lvl, q); e.state = 'chase'; e.aggro = 90; r.live.push(e); if (k === wave.length - 1) { a.pending = false; a.gap = 3; } })); }
           }
@@ -11207,13 +12028,13 @@ function updateStory(dt) {
     }
     else if (st.type === 'vehicle' && st.spawn && (!st.zone || zoneKeyAt(P.pos) === st.zone)) {
       a.spawnT = (a.spawnT ?? 3) - dt;
-      if (a.spawnT <= 0 && !enemies.some(e => !e.dead && e.def.vehicle)) { a.spawnT = 30; startEncounter(st.spawn, zoneKeyAt(P.pos), Math.max(S.level, QDEF[id].lvl || 1)); }
+      if (a.spawnT <= 0 && !enemies.some(e => !e.dead && e.def.vehicle)) { a.spawnT = 30; startEncounter(st.spawn, zoneKeyAt(P.pos), questLevel(id)); }
     }
   }
 }
 // ---------- HUD: tracked quest, waypoint and boss bar
 function renderQuests() {
-  let h = '';
+  let h = garageCard();
   const ids = Object.keys(S.q.active).sort((a, b) => (QDEF[b].main ? 1 : 0) - (QDEF[a].main ? 1 : 0));
   for (const id of ids) {
     const q = QDEF[id], tr = S.q.tracked === id;
@@ -11222,10 +12043,19 @@ function renderQuests() {
   h += quests.map(q => `<div class="quest ${q.done ? 'done' : ''}">${q.text}<small> ${q.have}/${q.n}</small><div class="qb"><i style="width:${q.have / q.n * 100}%"></i></div></div>`).join('');
   $('quests').innerHTML = h;
 }
-function cycleTracked() { const ids = Object.keys(S.q.active); if (!ids.length) return; const i = ids.indexOf(S.q.tracked); S.q.tracked = ids[(i + 1) % ids.length]; renderQuests(); SFX.ui(); toast(`Tracking: ${QDEF[S.q.tracked].title}`, '#6cf0ff', 1.6); }
+function cycleTracked() {
+  const ids = Object.keys(S.q.active), i = ids.indexOf(S.q.tracked);
+  // the tug is one more thing to follow: it comes first, and T steps past it and back round to it
+  if (tugOn()) {
+    if (G.tugTrack !== false) { if (!ids.length) return; G.tugTrack = false; S.q.tracked = ids[0]; renderQuests(); SFX.ui(); toast(`Tracking: ${QDEF[ids[0]].title}`, '#6cf0ff', 1.6); return; }
+    if (i === ids.length - 1) { G.tugTrack = true; renderQuests(); SFX.ui(); toast('Tracking: The Garage', '#ff5a66', 1.6); return; }
+  }
+  if (!ids.length) return; S.q.tracked = ids[(i + 1) % ids.length]; renderQuests(); SFX.ui(); toast(`Tracking: ${QDEF[S.q.tracked].title}`, '#6cf0ff', 1.6);
+}
+const TUG_AT = { p: V(GAR.x + 6, 1.6, GAR.z + 18), label: 'THE GARAGE' };
 const _wp = V();
 function updateWaypoint() {
-  const el = $('waypoint'), id = S.q.tracked, t = id && S.q.active[id] && !G.dialog ? questTarget(id) : null;
+  const el = $('waypoint'), id = S.q.tracked, tug = tugOn() && G.tugTrack !== false && !G.dialog, t = tug ? TUG_AT : id && S.q.active[id] && !G.dialog ? questTarget(id) : null;
   G.wpTarget = t;
   if (!t) { el.style.opacity = 0; return; }
   const d = t.p.distanceTo(P.pos);
@@ -11237,7 +12067,7 @@ function updateWaypoint() {
   x = clamp(x, m, innerWidth - m); y = clamp(y, m, innerHeight - m);
   el.style.opacity = d < 4 ? 0 : 1; el.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%)`;
   el.classList.toggle('edge', off); el.querySelector('b').textContent = t.label; el.querySelector('span').textContent = `${Math.round(d)}m`;
-  el.style.setProperty('--c', QDEF[id].main ? '#ffc94a' : '#6cf0ff');
+  el.style.setProperty('--c', tug ? '#ff2638' : QDEF[id].main ? '#ffc94a' : '#6cf0ff');
 }
 function updateBossBar() {
   const el = $('bossbar'); let b = null, bd = 80;
@@ -11356,12 +12186,12 @@ function renderTablet() {
     const vc = v => [HERO_ORDER.filter(id => HEROES[id].verse === v && S.owned[id]).length, HERO_ORDER.filter(id => HEROES[id].verse === v).length];
     h += `<div class="muted" style="margin-bottom:10px">Hero Index <b style="color:#6cf0ff">${HERO_ORDER.filter(id => S.index[id]).length}/${HERO_COUNT}</b> transformed · ${n}/${HERO_COUNT} files owned · ${tabDocked ? '<b style="color:#6cf0ff">DOCKED</b> — upgrades available' : 'Upgrades require docking at the Helicarrier tablet'}</div>`;
     h += `<div class="vfilter"><button data-act="verse" data-id="ALL" class="${tabVerse === 'ALL' ? 'on' : ''}">ALL <small>${n}/${HERO_COUNT}</small></button>${VERSES.map(([v, c]) => { const [o, t] = vc(v); return `<button data-act="verse" data-id="${v}" class="${tabVerse === v ? 'on' : ''}" style="--c:${c}">${v}<small>${o}/${t}</small></button>`; }).join('')}</div><div class="hgrid">`;
-    for (const id of HERO_ORDER.flatMap(x => EVOS[x] && S.owned[EVOS[x]] ? [x, EVOS[x]] : [x])) {
+    for (const id of [...(S.owned.trueform ? ['trueform'] : []), ...HERO_ORDER.flatMap(x => EVOS[x] && S.owned[EVOS[x]] ? [x, EVOS[x]] : [x])]) {
       const H = HEROES[id], own = S.owned[id], rk = S.ranks[id] || 0, cost = upgradeCost(id);
       if (tabVerse !== 'ALL' && H.verse !== tabVerse) continue;
       const slots = own ? `<div class="slots">SLOT ${[0, 1, 2, 3, 4, 5].map(i => `<button data-act="slot" data-id="${id}" data-n="${i}" class="${S.hotbar[i] === id ? 'on' : ''}">${i + 1}</button>`).join('')}</div>` : '';
       h += `<div class="hcard ${own ? '' : 'no'}" style="--c:${H.color}"><h3>${H.name}${rk ? `<em>+${rk}</em>` : ''}</h3>
-      <div class="tags"><span class="vtag" style="--c:${VERSE_COL[H.verse]}">${H.verse}</span><span>${H.type.toUpperCase()}</span><span>${H.trait.toUpperCase()}</span>${H.evo ? '<span style="color:#ffc94a">EVOLVED</span>' : ''}${H.quest ? '<span style="color:#6cf0ff">QUEST HERO</span>' : ''}</div>
+      <div class="tags"><span class="vtag" style="--c:${VERSE_COL[H.verse]}">${H.verse}</span><span>${H.type.toUpperCase()}</span><span>${H.trait.toUpperCase()}</span>${H.evo ? '<span style="color:#ffc94a">EVOLVED</span>' : ''}${H.quest ? '<span style="color:#6cf0ff">QUEST HERO</span>' : ''}${H.secret ? '<span style="color:#ff2638">NO FILE</span>' : ''}</div>
       <ul><li>${TRAIT_DESC[H.trait]}</li><li>HP ×${(H.hp * heroMult(id) * (H.trait === 'Resilient' ? 1.35 : 1)).toFixed(2)} · DMG ×${(heroMult(id) * (H.trait === 'Force' ? 1.25 : 1)).toFixed(2)}</li>
       <li><b>LMB</b> ${H.kit.m1} · <b>RMB</b> ${H.kit.m2}</li><li><b>Q</b> ${H.kit.q} <small>(Lv ${UNLOCK.q})</small></li><li><b>E</b> ${H.kit.e} <small>(Lv ${UNLOCK.e})</small></li><li><b>R</b> ${H.kit.r} <small>(Lv ${UNLOCK.r})</small></li><li style="margin-top:4px">${H.passive}</li></ul>${slots}
       <div class="row">${own ? `<button data-act="hold" data-id="${id}">HOLD FILE</button><button data-act="up" data-id="${id}" ${!tabDocked || S.coins < cost ? 'disabled' : ''}>UPGRADE ${cost}◈</button>` : `<button disabled>${H.quest ? 'QUEST: ' + H.quest.toUpperCase() : 'WIN FROM HERO CLAW'}</button>`}</div>${EVOS[id] && own && !S.owned[EVOS[id]] ? `<div class="row"><button data-act="evolve" data-id="${id}" ${tabDocked && canEvolve(id) ? '' : 'disabled'} style="border-color:#ffc94a;color:#ffc94a">EVOLVE → ${HEROES[EVOS[id]].name.toUpperCase()} · ${EVO_REQ.coins}◈ · LV ${EVO_REQ.level} · RANK +${EVO_REQ.rank}</button></div>` : ''}</div>`;
@@ -11391,12 +12221,12 @@ function renderTablet() {
     h += `<div class="muted" style="margin-top:6px">Press <b>T</b> to cycle the tracked quest. Completed: ${Object.keys(S.q.done).length}.</div>`;
     h += `<h4>Street bounties · Rank ${S.rank}</h4><div class="muted">Every 3 completed quests raises your Rank. ${S.questsDone} completed so far.</div>`;
     h += quests.length ? quests.map(q => `<div class="setrow"><div>${q.text}<small>${q.have}/${q.n} · reward ${q.coins}◈ + ${q.xp} XP</small></div></div>`).join('') : '<div class="muted">Finish training first.</div>';
-    h += `<h4>Progression</h4><div class="muted">Level ${S.level} / ${MAX_LEVEL}. Charge unlocks at Lv ${UNLOCK.q}, Mobility at Lv ${UNLOCK.e}, Ultimate at Lv ${UNLOCK.r}. Every sector is open from the start; New York and Shibuya are recommended from Lv ${ZONES_DEF.marvel.min}, Seireitei and the Wiltrumite Warzone from Lv ${ZONES_DEF.bleach.min}. The Garage Basement opens at Lv 50 in a future update.</div>`;
+    h += `<h4>Progression</h4><div class="muted">Level ${S.level} / ${MAX_LEVEL}. Charge unlocks at Lv ${UNLOCK.q}, Mobility at Lv ${UNLOCK.e}, Ultimate at Lv ${UNLOCK.r}. Every sector is open from the start and holds its own fixed range of enemies: ${ZONE_KEYS.map(k => `${ZONES_DEF[k].name} ${ZONES_DEF[k].lv.join('–')}`).join(', ')}. ${S.garage.won ? 'You know what was in the garage.' : S.garage.seen ? 'Something is still in the garage.' : S.level >= MAX_LEVEL ? 'Something in the garage is pulling at you.' : 'The sealed door in the Gotham garage stays shut until Lv 50.'}</div>`;
   } else if (tabTab === 'sectors') {
-    h += `<div class="muted" style="margin-bottom:12px">One sector per verse plus the countryside outskirts. Everything is open: walk, fly or drop in, but mind the recommended levels. ${tabDocked ? '<b style="color:#6cf0ff">DOCKED</b> — drop straight into any open sector.' : 'Dock at the Helicarrier tablet to drop into a sector.'}</div><div class="sgrid">`;
+    h += `<div class="muted" style="margin-bottom:12px">One sector per verse plus the countryside outskirts. Everything is open: walk, fly or drop in, but mind the levels: each sector has its own fixed range of enemies, and they don't grow with you. ${tabDocked ? '<b style="color:#6cf0ff">DOCKED</b> — drop straight into any open sector.' : 'Dock at the Helicarrier tablet to drop into a sector.'}</div><div class="sgrid">`;
     for (const k of ZONE_KEYS) {
       const z = ZONES_DEF[k], open = zoneUnlocked(k);
-      h += `<div class="scard" style="--c:${z.col}"><h3>${z.name}</h3><div class="tags"><span>${z.verse}</span><span style="${z.min > S.level + 1 ? 'color:#ff5a6e' : ''}">${k === 'gotham' ? 'STARTER' : 'REC. LV ' + z.min}</span></div>
+      h += `<div class="scard" style="--c:${z.col}"><h3>${z.name}</h3><div class="tags"><span>${z.verse}</span><span style="${z.min > S.level + 1 ? 'color:#ff5a6e' : ''}">${zoneLv(k)}</span></div>
       <div class="muted">Enemies: ${ZONE_ENEMIES[k].map(e => EDEF[e[0]].name).join(', ')}</div><div class="muted">Hazards: ${z.hazard}</div>
       <button data-act="drop" data-id="${k}" ${tabDocked ? '' : 'disabled'}>DROP IN</button></div>`;
     }
@@ -11471,14 +12301,30 @@ function freeLookFallback() {
   if (G.tablet || G.reveal || !G.started) return;
   G.freeLook = true; G.locked = true; $('title').classList.add('hidden');
 }
-document.addEventListener('pointerlockerror', freeLookFallback);
+// Browsers keep a captured cursor in place by warping it back to the middle, and now and then that jump is reported as
+// hand movement, which flicks the view. Raw movement never warps the cursor, so it is asked for first. Where it isn't
+// available, the filter below catches the jumps: a big step that doesn't fit the motion around it is held for one event,
+// and only counts if the next one carries on the same way.
+const LOOK = { raw: true, fail: null, x: 0, y: 0, m: 0, avg: 0, held: null, t: 0, drop: 0 };
+document.addEventListener('pointerlockerror', () => LOOK.fail?.());
+document.documentElement.addEventListener('mouseenter', () => { LOOK.drop = 1; });        // the cursor came back in at another edge
+function lookStep(x, y, now = performance.now()) {
+  if (LOOK.drop > 0) { LOOK.drop--; LOOK.held = null; return null; }
+  if (now - LOOK.t > 120) { LOOK.avg = LOOK.m = LOOK.x = LOOK.y = 0; LOOK.held = null; } LOOK.t = now;
+  const m = Math.hypot(x, y), h = LOOK.held, keep = (kx, ky) => { LOOK.x = x; LOOK.y = y; LOOK.m = m; LOOK.avg = Math.max(m, LOOK.avg * .8); return [kx, ky]; }; LOOK.held = null;
+  if (h && m > h.m * .15 && x * h.x + y * h.y > .3 * m * h.m) return keep(x + h.x, y + h.y);
+  if (m > 90 && (m > LOOK.avg * 2.5 || (x * LOOK.x + y * LOOK.y < 0 && m > LOOK.m * 1.5))) { LOOK.held = { x, y, m }; return null; }
+  return keep(x, y);
+}
 function lockPointer() {
   if (G.tablet || G.reveal) return;
-  if (!renderer.domElement.requestPointerLock) return freeLookFallback();
-  try { const r = renderer.domElement.requestPointerLock(); r?.catch?.(freeLookFallback); } catch (e) { freeLookFallback(); }
+  const el = renderer.domElement; if (!el.requestPointerLock) return freeLookFallback();
+  const fail = e => { if (LOOK.raw && e?.name === 'NotSupportedError') { LOOK.raw = false; lockPointer(); } else freeLookFallback(); };
+  LOOK.fail = fail;
+  try { const r = LOOK.raw ? el.requestPointerLock({ unadjustedMovement: true }) : el.requestPointerLock(); if (r?.catch) { LOOK.fail = null; r.catch(fail); } } catch (e) { fail(e); }
 }
 document.addEventListener('pointerlockchange', () => {
-  G.locked = document.pointerLockElement === renderer.domElement;
+  G.locked = document.pointerLockElement === renderer.domElement; LOOK.drop = 1;
   if (G.locked) { $('title').classList.add('hidden'); }
   else if (!G.tablet && !G.reveal && G.started) { $('title').classList.remove('hidden'); $('titlego').textContent = 'PAUSED — CLICK TO RESUME'; }
   for (const k in K) K[k] = false; mouseL = mouseR = false;
@@ -11490,13 +12336,14 @@ $('title').addEventListener('click', () => {
   lockPointer();
 });
 addEventListener('mousemove', e => {
-  if (!G.locked || P.dead) return;
+  if (!G.locked || P.dead || G.cine) return;
   const s = .0022 * S.settings.sens * (P.scope ? .35 : 1);
-  P.yaw -= e.movementX * s; P.pitch = clamp(P.pitch - e.movementY * s, -1.5, 1.5); if (e.movementX || e.movementY) P.mouseT = G.time;
-  VM.lagX = clamp(VM.lagX - e.movementX * .00012, -.04, .04); VM.lagY = clamp(VM.lagY + e.movementY * .00012, -.04, .04);
+  const mv = lookStep(e.movementX, e.movementY); if (!mv) return; const [mx, my] = mv;
+  P.yaw -= mx * s; P.pitch = clamp(P.pitch - my * s, -1.5, 1.5); if (mx || my) P.mouseT = G.time;
+  VM.lagX = clamp(VM.lagX - mx * .00012, -.04, .04); VM.lagY = clamp(VM.lagY + my * .00012, -.04, .04);
 });
 addEventListener('mousedown', e => {
-  if (!G.locked) return;
+  if (!G.locked || G.cine) return;
   if (G.dialog) { if (e.button === 0) advanceDialog(); return; }
   if (e.button === 0) {
     mouseL = true;
@@ -11511,10 +12358,11 @@ addEventListener('mouseup', e => {
 });
 addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('keydown', e => {
-  if (e.code === 'Tab') { e.preventDefault(); if (!G.started) return; if (G.tablet) closeTablet(); else if (!G.reveal) openTablet(); return; }
+  if (e.code === 'Tab') { e.preventDefault(); if (!G.started || G.cine) return; if (G.tablet) closeTablet(); else if (!G.reveal) openTablet(); return; }
   if (e.code === 'Escape' && G.tablet) { closeTablet(); return; }
   if (e.code === 'Escape' && G.freeLook && G.locked) { G.locked = false; $('title').classList.remove('hidden'); $('titlego').textContent = 'PAUSED — CLICK TO RESUME'; return; }
   if (!G.locked) return;
+  if (G.cine) { if (e.code === 'Space') { e.preventDefault(); K.Space = true; } return; }
   if (G.dialog) {
     e.preventDefault(); if (e.repeat) return;
     if (['KeyF', 'Space', 'Enter'].includes(e.code)) advanceDialog();
@@ -11577,16 +12425,18 @@ function updateAtmos(dt, snap) {
   scene.fog.color.setRGB(c.fog.x, c.fog.y, c.fog.z); scene.background.copy(scene.fog.color);
   scene.fog.density = c.dens * (S.settings.low ? 1.5 : 1);
   hemi.color.copy(c.hemiS); hemi.groundColor.copy(c.hemiG); moon.color.copy(c.sun); moon.intensity = c.sunI;
-  renderer.toneMappingExposure = c.exp; bloom.strength = c.bloom * BLOOM_SCALE;
+  renderer.toneMappingExposure = c.exp * (G.expMul ?? 1); bloom.strength = c.bloom * BLOOM_SCALE;
   if (rain) { const u = rain.material.uniforms; u.col.value.copy(c.pcol); u.speed.value = c.pspeed; u.len.value = c.plen; u.alpha.value = c.palpha; }
   if (skyDisc) skyDisc.material.color.setRGB(c.disc.x, c.disc.y, c.disc.z);
-  if (AU.rain) AU.rain.gain.value = S.settings.rain && k === 'gotham' ? .07 : 0;
+  if (AU.rain) AU.rain.gain.value = S.settings.rain && k === 'gotham' ? .07 * (G.rainMul ?? 1) : 0;
   return k;
 }
 function updateWorldFx(dt, t) {
   skyMat.uniforms.t.value = t; riftWallMat.uniforms.t.value = t;
   grade.uniforms.t.value = t % 100; grade.uniforms.punch.value = Math.max(0, grade.uniforms.punch.value - dt * 4);
   updateShocks(dt);
+  G.drainT = Math.max(0, (G.drainT || 0) - dt); G.drain = G.drainT > 0 ? damp(G.drain || 0, 1, 14, dt) : damp(G.drain || 0, 0, 3.5, dt); if (G.drain < .004) G.drain = 0; grade.uniforms.drain.value = G.drain;
+  if (S.settings.low && (G.drain > 0 || G.drainLow)) { G.drainLow = G.drain > 0; renderer.domElement.style.filter = G.drainLow ? `grayscale(${G.drain.toFixed(2)}) contrast(${(1 + G.drain * .3).toFixed(2)})` : ''; }
   const zk = updateAtmos(dt);
   if (rain) { rain.visible = S.settings.rain && G.zone !== 'garage'; rain.material.uniforms.t.value = t; rain.material.uniforms.cam.value.copy(camera.position); }
   sky.position.copy(camera.position); sky.scale.setScalar(S.settings.low ? .17 : 1);
@@ -11607,7 +12457,7 @@ function updateWorldFx(dt, t) {
   for (const w of waterMats) { const u = w.uniforms; u.t.value = t; u.fogC.value.copy(scene.fog.color); u.fogD.value = scene.fog.density; u.sky.value.setRGB(ATM.cur.hor.x, ATM.cur.hor.y, ATM.cur.hor.z); }
   for (const sp of spinners) sp.obj.rotation[sp.axis] += dt * sp.speed;
   for (const pl of policeLights) { const ph = Math.sin((t + pl.ph) * 9) > 0; pl.l.color.set(ph ? 0xff2040 : 0x2050ff); pl.l.intensity = 90; pl.bar.children[0].visible = ph; pl.bar.children[1].visible = !ph; }
-  if (flickerTube) flickerTube.visible = Math.random() > (Math.sin(t * 3) > .6 ? .5 : .02);
+  if (flickerTube) flickerTube.visible = MIR.lit > .95 && Math.random() > (Math.sin(t * 3) > .6 ? .5 : .02);
   for (const s of neonSigns) if (s.userData.flicker) s.material.color.copy(s.userData.base).multiplyScalar(Math.random() < .08 ? .15 : 1);
   M.red.color.setRGB(Math.sin(t * 3) > 0 ? 4 : .4, .1, .1);
   for (const l of flashLights) if (l.userData.t > 0) { l.userData.t -= dt; l.intensity = l.userData.p * Math.max(0, l.userData.t / l.userData.d); } else l.intensity = 0;
@@ -11627,17 +12477,23 @@ function tick(dt) {
     for (let i = G.later.length - 1; i >= 0; i--) { const l = G.later[i]; l.t -= dt; if (l.t <= 0) { G.later.splice(i, 1); l.fn(); } }
     for (const k in S.active) if (S.active[k] > 0) S.active[k] = Math.max(0, S.active[k] - dt);
     if (G.timeStop > 0) { G.timeStop -= dt; if (G.timeStop <= 0) { renderer.domElement.style.filter = ''; SFX.timestop(); flash('#d8ffe0', .3); } }
+    if (G.cine) {
+      // a scene is playing: the city holds its breath, only the scene and its effects move
+      tickCine(dt); updateMirror(dt);
+      glow.update(dt); debris.update(dt); smokeP.update(dt); updateFxMeshes(dt); updateAnims(dt);
+    } else {
     if (G.extract) { updateExtract(dt); updateCamera(dt); } else updatePlayer(dt);
     updateEnemies(dt); updateTraffic(dt); updateProjectiles(dt); updateCoins(dt); updateSpawner(dt);
     updateGates(); updateHazards(dt); updateAllies(dt); updateCivs(dt); updateEncounters(dt); updateNPCs(dt); updateHeliCrew(dt); updateStory(dt); updateDialog(dt);
     glow.update(dt); debris.update(dt); smokeP.update(dt); updateFxMeshes(dt);
     updateAnims(dt); updateTubes(dt); updateRaids(dt); updateTempWalls(dt);
-    updateVM(dt); updateClaw(dt); updateTutorial(dt); updateZone(dt);
+    updateVM(dt); updateClaw(dt); updateTutorial(dt); updateZone(dt); updateGarage(dt);
     updateWaypoint(); updateBossBar();
     const it = G.dialog ? null : currentInteract();
     if (it) { $('prompt').innerHTML = `<kbd>F</kbd>${it.text}`; $('prompt').style.opacity = 1; } else $('prompt').style.opacity = 0;
     updateHUD(dt);
     statT -= dt; if (statT <= 0) { statT = .1; drawMinimap(); }
+    }
     for (const p of Object.keys(pressed)) delete pressed[p];
   }
   updateWorldFx(dt, clock.elapsedTime);
@@ -11660,7 +12516,7 @@ function startGame() {
 }
 // boot
 function boot() {
-  initFX(); buildWorld(); initTraffic(); initRuralTraffic(); linkSidewalks(); initCivs(); initNPCs(); initHeliCrew(); applyGraphics();
+  initFX(); buildWorld(); makeMirror(GAR.x, GAR.z); initTraffic(); initRuralTraffic(); linkSidewalks(); initCivs(); initNPCs(); initHeliCrew(); applyGraphics();
   camera.position.copy(S.tutorialDone ? HELI_SPAWN : GARAGE_SPAWN).add(V(0, 1.7, 0));
   if (!S.tutorialDone) { camera.position.set(GAR.x - 30, 40, GAR.z - 90); camera.lookAt(GAR.x, 5, GAR.z); }
   else { camera.position.set(HELI.x - 60, HELI.y + 30, HELI.z + 110); camera.lookAt(HELI.x, HELI.y, HELI.z); }

@@ -1,6 +1,12 @@
 {
   "posts": [
     {
+      "date": "2026-12-16",
+      "title": "Project Hero: something in the parking garage",
+      "body": "Reach level 50 in Project Hero and you'll feel a tug towards the parking garage. What's waiting there starts a hidden quest, ends in a fist fight, and unlocks a secret hero you can't get from the Hero Claw. Enemy levels now depend on where you are instead of following yours, from 1-6 in the starting city up to 50 in the toughest area. Sudden camera flicks while looking around with the mouse should be fixed too.",
+      "game": "project-hero"
+    },
+    {
       "date": "2026-12-13",
       "title": "New standalone game: Aurafall",
       "body": "Aurafall is an aura RNG game with its own home at aurafall.github.io. Roll for 101 animated auras, each with its own cutscene, across 13 biomes, then forge gloves, brew potions and explore a blocky town. It's free and runs in your browser. Look for the banner on the front page.",
